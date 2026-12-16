@@ -1,0 +1,19 @@
+# Repository-wide language convention for BMad skills.
+# To change how agents talk to you personally, add your own rules in
+# _bmad/custom/rules.user.toml (gitignored, takes precedence over this file).
+
+[[rules]]
+id = "repository-language"
+match = "bmad-*"
+
+[rules.agent]
+persistent_facts = [
+  "Everything written to the repository is in English: documents, tickets, specs, code, comments, commit messages and pull requests. This is the project's contribution convention.",
+  "Talk with the user in the language they write in, unless their personal rules say otherwise.",
+]
+
+[rules.workflow]
+persistent_facts = [
+  "Everything written to the repository is in English: documents, tickets, specs, code, comments, commit messages and pull requests. This is the project's contribution convention.",
+  "Talk with the user in the language they write in, unless their personal rules say otherwise.",
+]
