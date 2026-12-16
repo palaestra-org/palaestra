@@ -56,11 +56,22 @@ Most directories do not exist yet. Create them only when the task needs them.
 - Use Conventional Commits: `<type>(<optional scope>): <subject>`.
   Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `perf`,
   `ci`, `build`, `revert`.
+- Scopes name the area the change touches: `server`, `api`, `webapp`,
+  `contracts`, `infra` (Docker, CI/CD, releases, deployment, repository
+  settings) or `tooling` (BMad, agent instructions, dev scripts). Leave the
+  scope out when a change spans several areas.
 - Subject: lowercase, no trailing period, at most 72 characters.
 - Always write a detailed body: what changed and why, wrapped at 72 columns.
   Add `Refs:` or `BREAKING CHANGE:` footers when relevant.
 - PR titles and descriptions follow the same rules, since they become the
   squashed commit.
+- Label every pull request when opening it (`gh pr create --label ...`): one
+  `area: <scope>` label per area touched, plus `documentation`,
+  `breaking change` or `dependencies` when they apply. Use only existing
+  labels; maintainers manage the label set.
+- Do not assign yourself or the author to a pull request: reviewers come from
+  `.github/CODEOWNERS`. Assignees are for issues (who works on them) and for a
+  maintainer who takes charge of a contributor's pull request.
 - Always show the full commit message to the user and wait for explicit
   approval before running `git commit`.
 - Never add a `Co-Authored-By` line, and never mention Claude, Anthropic, AI or
