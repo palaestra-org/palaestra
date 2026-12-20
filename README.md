@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/palaestra-org/.github/main/profile/logo.jpeg" alt="Palaestra logo" width="120">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/palaestra-org/.github/main/profile/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/palaestra-org/.github/main/profile/logo-light.svg" alt="Palaestra logo" width="140">
+  </picture>
 </p>
 
 <h1 align="center">Palaestra</h1>
