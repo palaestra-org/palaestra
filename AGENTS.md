@@ -44,9 +44,12 @@ Most directories do not exist yet. Create them only when the task needs them.
 ## Workflow
 
 - Trunk-based: `main` is protected and only changes through pull requests.
-- One task = one session, one short-lived branch and one git worktree. Branch
-  from an up-to-date `origin/main`, keep the change small, open a pull request
-  to `main`.
+- One task = one session and one short-lived branch. Branch from an
+  up-to-date `origin/main`, keep the change small, open a pull request to
+  `main`.
+- Work on the branch in the main checkout. Use a git worktree only when
+  several sessions or agents work on the repository in parallel: a worktree
+  copies the whole checkout to disk for nothing otherwise.
 - Pull requests are squash-merged: the PR title becomes the commit subject and
   the PR description becomes the commit body.
 - Never merge a pull request; a maintainer does.
