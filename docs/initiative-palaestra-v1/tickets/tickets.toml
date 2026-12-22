@@ -1,0 +1,62 @@
+# Epics of Palaestra V1, from the PRD's epic map. Table order is the build order.
+
+[[epic]]
+id = 1
+slug = "epic-join-and-move"
+title = "Join and move"
+description = "Two Plutonium clients join the server by address, see each other and move; the server checks movement and sends updates at the configured rate."
+covers = ["CAP-1", "CAP-2"]
+okrs = ["OKR-1", "OKR-2", "OKR-3", "OKR-4"]
+
+[[epic]]
+id = 2
+slug = "epic-shoot-and-kill"
+title = "Shoot and kill"
+description = "The Ballista fires, the server computes hits including wall penetration, players die and respawn."
+covers = ["CAP-3"]
+okrs = ["OKR-1", "OKR-2"]
+after = [{ epic = 1, needs = "joined players, movement, scripts and the map's collision" }]
+
+[[epic]]
+id = 3
+slug = "epic-complete-free-for-all-match"
+title = "Complete free-for-all match"
+description = "Start threshold, time and score limits, player classes (perks, equipment, tomahawk), killcam, blocked killstreaks, final score and next match. Closes the alpha."
+covers = ["CAP-4", "CAP-5"]
+okrs = ["OKR-1", "OKR-2"]
+after = [{ epic = 2, needs = "shots, deaths and respawn" }]
+
+[[epic]]
+id = 4
+slug = "epic-cheat-hardening"
+title = "Cheat hardening"
+description = "Checks on client commands, rate of fire and ammunition; fixes for the known game exploits."
+covers = ["CAP-6"]
+okrs = ["OKR-1", "OKR-2"]
+after = [{ epic = 3, needs = "a complete match to protect" }]
+
+[[epic]]
+id = 5
+slug = "epic-web-administration"
+title = "Web administration"
+description = "Match settings and server settings changed from the web interface, applied at the next match; the list of connected players; server restart and kick."
+covers = ["CAP-7", "CAP-8"]
+okrs = ["OKR-1", "OKR-3"]
+after = [{ epic = 1, needs = "the gRPC service and the server settings" }, { epic = 3, needs = "the match settings" }]
+
+[[epic]]
+id = 6
+slug = "epic-accounts-and-change-history"
+title = "Accounts and change history"
+description = "The first visit creates the administrator, who creates one account per person; a history records who changed what, and when."
+covers = ["CAP-9", "CAP-10"]
+okrs = ["OKR-5"]
+
+[[epic]]
+id = 7
+slug = "epic-hosting"
+title = "Hosting"
+description = "Docker images, game files mounted from the host's installation, and documentation an outsider can install from."
+covers = ["CAP-11"]
+okrs = ["OKR-5"]
+after = [{ epic = 4, needs = "the hardened server" }, { epic = 5, needs = "the web administration" }, { epic = 6, needs = "the accounts and first visit" }]
