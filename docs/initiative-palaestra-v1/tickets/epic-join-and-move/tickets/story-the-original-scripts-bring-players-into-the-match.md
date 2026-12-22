@@ -36,12 +36,12 @@ A player who joins sees the class menu, picks a class, waits through the countdo
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E01-REQ-30 | Two players pick a class | Each spawns at a free-for-all spawn point, not on the other | Person with a real client |
-| E01-REQ-31 | Countdown before the match | Both clients show the same countdown, down to its end | Person with a real client |
-| E01-REQ-32 | Movement keys held during the countdown | The player stays in place; 0 corrections | Person with a real client |
-| E01-REQ-33 | Moving map object watched at 60 updates per second | Its position matches the time of each update | Automated test |
-| Leave | A player leaves during the countdown | The scripts drop the player; the match continues for the other | Automated test |
-| Replay | A recorded join, countdown and spawn replayed twice | The same state after every script frame | Local test with game files |
+| E01-REQ-30 | Two players pick a class | Each spawns at a free-for-all spawn point, not on the other | Integration test with a small test script, then real clients |
+| E01-REQ-31 | Countdown before the match | Both clients show the same countdown, down to its end | Integration test with a small test script, then real clients |
+| E01-REQ-32 | Movement keys held during the countdown | The player stays in place; 0 corrections | Integration test with a small test script, then real clients |
+| E01-REQ-33 | Moving map object watched at 60 updates per second | Its position matches the time of each update | Integration test |
+| Leave | A player leaves during the countdown | The scripts drop the player; the match continues for the other | Integration test with a small test script |
+| Replay | A recorded join, countdown and spawn replayed twice | The same state after every script frame | Functional test with game files |
 
 Verify: Two real clients join, pick a class, see the countdown and spawn at different free-for-all spawn points, then move with 0 corrections.
 
@@ -55,3 +55,4 @@ Verify: Two real clients join, pick a class, see the countdown and spawn at diff
 - Decision (2026-12-22): the class choice only has to let the player spawn. Perks, equipment and the start threshold setting belong to E03.
 - Assumption: a client that joins alone may move while the scripts wait for a second player, as in the original.
 - Check beyond the criteria (high risk): ten joins in a row, some during the countdown, with no stuck player.
+- Decision (2026-12-22): test first. Each unit and integration check above exists as a failing test before the code that makes it pass. Neither needs a container, an external service or game files.

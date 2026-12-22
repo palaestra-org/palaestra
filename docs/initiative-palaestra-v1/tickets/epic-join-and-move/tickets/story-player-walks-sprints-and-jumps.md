@@ -38,13 +38,14 @@ A real player moves around Nuketown while the server simulates each input on the
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E01-REQ-17 | One packet with several inputs | Each input applied once, in order; the next update shows the result | Automated test |
+| E01-REQ-17 | One packet with several inputs | Each input applied once, in order; the next update shows the result | Integration test |
 | E01-REQ-18 | 10 minutes of walk, strafe, sprint, jump, fall and stairs | 0 corrections; no difference felt from the original | Person with a real client |
-| E01-REQ-19 | Run into walls, corners and fences at several angles | The player slides or stops with no correction | Person with a real client |
-| E01-REQ-20 | Simulated client reports a position 100 units away | The server position stays; the client receives the correction | Automated test |
-| E01-REQ-21 | Same case | One log line with player, distance and count | Automated test |
-| E01-REQ-55 | A recorded session replayed twice | The same state after every input, both times | Automated test on a synthetic world |
-| No tunnelling | Random inputs on synthetic boxes, ramps and stairs | The player never enters a solid | Automated test |
+| E01-REQ-19 | Run into walls, corners and fences at several angles | The player slides or stops with no correction | Integration test on a synthetic world, then a real client |
+| E01-REQ-20 | Simulated client reports a position 100 units away | The server position stays; the client receives the correction | Integration test |
+| E01-REQ-21 | Same case | One log line with player, distance and count | Integration test |
+| E01-REQ-55 | A recorded session replayed twice | The same state after every input, both times | Integration test on a synthetic world |
+| No tunnelling | Random inputs on synthetic boxes, ramps and stairs | The player never enters a solid | Unit test |
+| Known movements | Walk, sprint, jump and fall on a flat floor and a ramp | Speed, height and duration match the known values of the original game | Unit test |
 
 Verify: The maintainer walks, sprints and jumps through both houses and the street for 10 minutes; the log shows 0 position corrections.
 
@@ -60,3 +61,4 @@ Verify: The maintainer walks, sprints and jumps through both houses and the stre
 - Assumption: a position counts as corrected when an update overrides the client's own prediction. The builder states in the plan the smallest difference that triggers it.
 - Assumption: speeds match a player who carries the Ballista and does not use it; see the epic's note on weapon actions.
 - Check beyond the criteria (high risk): repeat the session at 20 and 125 updates per second; the result must not change with the rate.
+- Decision (2026-12-22): test first. Each unit and integration check above exists as a failing test before the code that makes it pass. Neither needs a container, an external service or game files.

@@ -37,11 +37,11 @@ When a match ends, one log summary tells the maintainer whether the rate, correc
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E01-REQ-44 | Server stopped during a match; one client killed before that | One summary; one unexpected disconnect | Automated test |
-| E01-REQ-45 | Sending delayed on purpose for 1 % of updates | The share drops by 1 point | Automated test |
-| E01-REQ-46 | Simulated client forced into 3 corrections | 3 for this player, 0 for the other | Automated test |
-| E01-REQ-47 | Real client over the Internet | Median within 5 ms of the rate test tool used for the brief | Person with a real client |
-| E01-REQ-48 | Two clients, 10 minutes | Values within 5 % of the operating system's own counters | Local test with game files |
+| E01-REQ-44 | Server stopped during a match; one client killed before that | One summary; one unexpected disconnect | Integration test |
+| E01-REQ-45 | Sending delayed on purpose for 1 % of updates | The share drops by 1 point | Integration test |
+| E01-REQ-46 | Simulated client forced into 3 corrections | 3 for this player, 0 for the other | Integration test |
+| E01-REQ-47 | Real client over the Internet | Median within 5 ms of the rate test tool used for the brief | Integration test with a known delay, then a real client |
+| E01-REQ-48 | Two clients, 10 minutes | Values within 5 % of the operating system's own counters | Functional test with game files |
 
 Verify: After a 10-minute session with two real clients over the Internet, one summary line gives every measure of the spine, and the median display delay is 60 ms or less.
 
@@ -55,3 +55,4 @@ Verify: After a 10-minute session with two real clients over the Internet, one s
 - Decision (2026-12-22): the summary is written at match end and at a requested stop. In E01 most matches end with a stop; E03 adds the final score and reuses the same summary.
 - Assumption: an update is on time when it leaves less than 2 ms after its planned time. The PRD does not define `on time`; the test strategy proposes the same value.
 - Assumption: a crash leaves no summary. The exit code shows it, as the spine says.
+- Decision (2026-12-22): test first. Each unit and integration check above exists as a failing test before the code that makes it pass. Neither needs a container, an external service or game files.

@@ -34,10 +34,10 @@ The remaining movements of the original game work without a correction, and the 
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E01-REQ-42 | Crouch, prone, dive, climb through windows and over fences, ladder if the map has one | 0 corrections; no difference felt from the original | Person with a real client |
-| E01-REQ-43 | Stand up under a low obstacle | The player stays low until there is room; 0 corrections | Automated test, then a real client |
-| Seen by others | A second client watches each movement | The right stance and animation | Person with a real client |
-| Replay | A recorded session with every stance replayed twice | The same state after every input | Automated test |
+| E01-REQ-42 | Crouch, prone, dive, climb through windows and over fences, ladder if the map has one | 0 corrections; no difference felt from the original | Integration test on a synthetic world, then a real client |
+| E01-REQ-43 | Stand up under a low obstacle | The player stays low until there is room; 0 corrections | Integration test on a synthetic world, then a real client |
+| Seen by others | A second client watches each movement | The right stance and animation | Integration test, then a real client |
+| Replay | A recorded session with every stance replayed twice | The same state after every input | Integration test |
 
 Verify: The maintainer spends 10 minutes crouching, lying prone, diving and climbing through windows with 0 corrections; a second client sees each stance.
 
@@ -49,3 +49,4 @@ Verify: The maintainer spends 10 minutes crouching, lying prone, diving and clim
 ## Notes
 
 - Decision (2026-12-22): fall damage belongs to E02, with health and death.
+- Decision (2026-12-22): test first. Each unit and integration check above exists as a failing test before the code that makes it pass. Neither needs a container, an external service or game files.

@@ -35,10 +35,11 @@ The server reads the map's collision from the game files, and a command shows wh
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E01-REQ-14 | Real installation | Startup log gives the count of collision shapes; it is not zero | Local test with game files |
-| E01-REQ-15 | Two points across a house wall; two points in open air | First contact with position and surface direction; then `no contact` | Local test with game files |
-| E01-REQ-16 | All free-for-all spawn points | Each one reports ground below and room to stand | Local test with game files |
-| Shapes | Synthetic box, slope, step and corner | Contact points match hand-computed values | Automated test |
+| E01-REQ-14 | Real installation | Startup log gives the count of collision shapes; it is not zero | Functional test with game files |
+| E01-REQ-15 | Two points across a house wall; two points in open air | First contact with position and surface direction; then `no contact` | Functional test with game files |
+| E01-REQ-16 | All free-for-all spawn points | Each one reports ground below and room to stand | Functional test with game files |
+| Shapes | Synthetic box, slope, step and corner | Contact points match hand-computed values | Unit test |
+| Reader | A small collision file written by the test helpers; then a damaged one | The shapes that were written; then an error, never a crash | Unit test |
 
 Verify: The map check command finds ground and standing room under every free-for-all spawn point, and stops a line at a known wall.
 
@@ -52,3 +53,4 @@ Verify: The map check command finds ground and standing room under every free-fo
 - Assumption: the map data can only be reached by reading the entries stored before it in the same file. This makes the story larger than story 2; check it first.
 - Decision (2026-12-22): the check command prints results only. It never exports the map, so AD-12 holds for tools too.
 - Check beyond the criteria (high risk): in story 4, the maintainer walks along every wall of one house; a hole or an invisible wall reopens this story.
+- Decision (2026-12-22): test first. Each unit and integration check above exists as a failing test before the code that makes it pass. Neither needs a container, an external service or game files.
