@@ -2,10 +2,10 @@
 title: "Palaestra V1"
 template: prd
 label: "Initiative PRD"
-version: 1.5.0
+version: 1.6.0
 status: final
 created: "2026-12-21"
-updated: "2026-12-21"
+updated: "2026-12-22"
 sources:
   - ../../brief-palaestra-v1/brief-palaestra-v1.md
 ---
@@ -64,9 +64,9 @@ The maintainer grades V1 alone. Each key result has three bands: **Passable** is
 
 ## Scope and non-goals
 
-**In V1** — as listed in the brief's [Scope](../../brief-palaestra-v1/brief-palaestra-v1.md#in-v1): Nuketown free-for-all from join to final score and next match; Ballista only; player classes with perks and equipment including the tomahawk; killcam (can be turned off); killstreaks blocked by the server; server-checked movement and server-computed hits, including wall penetration; cheat protection on movement, rate of fire, ammunition and client commands, with fixes for known exploits; update rate 60 per second by default, set by the host; custom-game match settings; administration (name, password, up to 18 slots, restart, kick); accounts with one administrator and one account per person; a change history; private server joined by address; Docker images and hosting documentation.
+**In V1** — as listed in the brief's [Scope](../../brief-palaestra-v1/brief-palaestra-v1.md#in-v1): Nuketown free-for-all from join to final score and next match; Ballista only; player classes with perks and equipment including the tomahawk; killcam (can be turned off); killstreaks blocked by the server; server-checked movement and server-computed hits, including wall penetration; cheat protection on movement, rate of fire, ammunition and client commands, with fixes for known exploits; update rate 60 per second by default, set by the host; custom-game match settings; administration (name, password, up to 18 slots, restart, kick); accounts with one administrator and one account per person; a change history; private server joined by address; Docker images and hosting documentation. The web interface is in English.
 
-**Later** — player progression (XP, rank, unlocks) written to the Plutonium profile, which needs an explicit maintainer decision on stats commands (see INV-5); killstreaks and their setting; automatic per-player rate; account permissions; bans, incident log, cheat detection; other weapons, maps, modes and map rotation; bots; statistics; public listing.
+**Later** — player progression (XP, rank, unlocks) written to the Plutonium profile, which needs an explicit maintainer decision on stats commands (see INV-5); killstreaks and their setting; automatic per-player rate; account permissions; bans, incident log, cheat detection; other weapons, maps, modes and map rotation; bots; statistics; public listing; web interface in other languages.
 
 **Never** — Palaestra never ships game assets (see INV-2).
 
@@ -88,8 +88,8 @@ The maintainer grades V1 alone. Each key result has three bands: **Passable** is
 | **Match** | One free-for-all game on Nuketown, from start threshold to final score | Waiting for players, in progress, ended | Game server |
 | **Player** | A Plutonium client connected to the server | Connecting, alive, dead, watching the killcam, disconnected | Game server (in memory) |
 | **Player class** | The loadout a player picks in their own client: perks and equipment | — | Player's client; the server reads it and does not store it |
-| **Match settings** | The custom-game settings for this mode: limits, health, respawn, hardcore, killcam, start threshold | Current, pending for the next match | Management API |
-| **Server settings** | Server name, password, player slots, update rate | — | Management API |
+| **Match settings** | The custom-game settings for this mode: limits, health, respawn, hardcore, killcam, start threshold | Current, pending for the next match | Game server |
+| **Server settings** | Server name, password, player slots, update rate | — | Game server |
 | **Update rate** | Number of updates per second the server sends to each player | — | Server settings |
 | **Account** | A person who signs in to the web interface | Administrator, member | Management API |
 | **Change history entry** | One record of who changed what, and when | — | Management API |
@@ -103,13 +103,15 @@ flowchart LR
     Web[Web interface] <-->|HTTP| API
 ```
 
+The game server owns Match settings and Server settings, so it starts and runs without the management API. The management API reads and changes them through the server-API contract.
+
 V1 has no seam with Plutonium's services: a private server needs no Plutonium server key. Observed once: a client joined a server that Plutonium did not recognize. The key matters only for public listing, which is out of V1.
 
 | Seam | What crosses | Owner of the other side |
 |---|---|---|
 | Plutonium client | Game protocol: connection, player input, updates | Plutonium (frozen, outside the project) |
 | Host's game installation | Game scripts, fastfiles, clip maps, read at startup | The host |
-| Server-API contract (`contracts/`) | Settings, administration actions, match state | Palaestra; shared by E01-E03 and E05-E06 |
+| Server-API contract (`contracts/`) | Reading and changing settings, administration actions, match state | Palaestra; shared by E01-E03 and E05-E06 |
 
 ## Journeys
 
@@ -206,6 +208,7 @@ flowchart LR
 
 Saved for this epic:
 - Password change during a match: the server checks the password only at join, so connected players stay and only new players need the new password.
+- Recent players refused because their client is not supported: the web interface shows them.
 - Kick should cost little: bring the player list up to the web interface. This is the maintainer's estimate from domain knowledge, not verified; unknowns may appear.
 
 ### E06: Accounts and change history
