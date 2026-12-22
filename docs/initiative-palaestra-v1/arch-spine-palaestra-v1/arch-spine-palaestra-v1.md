@@ -2,7 +2,7 @@
 title: "Palaestra V1 — Architecture Spine"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.0.0
+version: 1.1.0
 status: final
 created: "2026-12-21"
 updated: "2026-12-22"
@@ -132,7 +132,7 @@ flowchart TD
 ### AD-6 — A history entry exists before the action
 - **Binds:** E05, E06
 - **Prevents:** an action that the change history misses (INV-7).
-- **Rule:** The management API shall write the history entry as `pending` before it calls the game server, then mark it `applied` or `failed`. Each gRPC call that changes state shall carry the entry identifier and the account name. The game server shall log both.
+- **Rule:** The management API shall write the history entry as `pending` before it calls the game server, then mark it `applied` or `failed`. Each gRPC call that changes state shall carry the entry identifier and the account name. The game server shall log both. A change made with the command-line client shall carry the name `command-line` and no entry identifier. It shall appear in the game server logs, not in the change history.
 - **Why:** a crash between the two steps leaves a visible `pending` entry instead of a missing one.
 
 ### AD-7 — Restart is a process exit
@@ -171,7 +171,8 @@ flowchart TD
 ### AD-12 — Game files are read at startup
 - **Binds:** E01, E07
 - **Prevents:** game assets that leave the host's installation (INV-2).
-- **Rule:** The game server shall read the game files at startup from a read-only mount and keep the result in memory. The game server shall write no extracted asset to disk.
+- **Rule:** The game server shall read the game files at startup from a read-only mount and keep the result in memory. The game server shall write no extracted asset to disk. IF a required game file is missing or unreadable, THEN the game server shall start, answer gRPC, report the file and refuse players.
+- **Why:** a clear message helps the host more than a container that restarts in a loop. API and web tests can run the real game server without a game installation.
 
 ### AD-13 — HTTPS everywhere, plug and play second
 - **Binds:** E06, E07
@@ -302,7 +303,7 @@ A history entry keeps its author's name after the account is deleted.
 | Unexpected disconnects; crashes, read from exit codes | OKR-1 |
 | CPU, memory and bandwidth per player | OKR-3 counter-metric |
 
-**Resource gate.** In the alpha load test, 18 simulated clients play a match at 60 updates per second. On the same machine and with the same number of players, the game server uses less CPU and memory than the original server under Wine. The simulated client is a tool in the `server/` workspace: the test needs no real players, and V1 has no bots.
+**Resource gate.** In the alpha load test, 18 simulated clients play a match at 60 updates per second. On the same machine, the game server uses less CPU and memory than the original server under Wine with the real players available. The comparison records both player counts. The simulated client never connects to the original server: it could look like an attempt to probe the anti-cheat. The simulated client is a tool in the `server/` workspace: the test needs no real players, and V1 has no bots.
 
 [ASSUMPTION: the target is 1 vCPU and 512 MB for the game server, and 1 GB of memory for all containers.] One reading of the original server showed about 90 % of one core and 1 GB, with an unknown number of players.
 
