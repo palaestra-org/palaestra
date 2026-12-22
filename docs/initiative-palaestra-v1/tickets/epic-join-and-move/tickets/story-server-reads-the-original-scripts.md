@@ -7,7 +7,7 @@ covers: ["E01-REQ-10", "E01-REQ-11", "E01-REQ-12", "E01-REQ-13"]
 okrs: []
 invariants: ["INV-2"]
 context: ["docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md"]
-after: []
+after: [12]
 refined: true
 hitl: false
 risk: high

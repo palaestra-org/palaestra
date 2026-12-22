@@ -7,7 +7,7 @@ covers: ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "
 okrs: ["OKR-3"]
 invariants: ["INV-1", "INV-2", "INV-4", "INV-5"]
 context: ["docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md"]
-after: []
+after: [12]
 refined: true
 hitl: true
 risk: high
@@ -69,7 +69,7 @@ Verify: The maintainer connects a real client by address, stands on Nuketown for
 
 ## Notes
 
-- Decision (2026-12-22): this story creates the Rust workspace with `protocol` and `server`, and only what the join needs.
+- Decision (2026-12-22): this story adds the crates `protocol` and `server` to the workspace of story 12, with only what the join needs.
 - Decision (2026-12-22): the server generates its whole opening state. It never replays recorded traffic, and no capture serves as a test fixture.
 - Decision (2026-12-22): the simulated client starts here, small, with its own model of the client's update history. It makes each later story testable without a person; only a real client proves `INV-1`.
 - Decision (2026-12-22): the first load measurement is part of this story, so that a problem with the update path shows before anything is built on it. It is the last step and may have its own pull request.

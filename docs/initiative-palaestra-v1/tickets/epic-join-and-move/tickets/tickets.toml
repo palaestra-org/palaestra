@@ -1,6 +1,22 @@
 # Stories of E01, in build order. Table order is the build order; `after` holds true prerequisites only.
 
 [[entry]]
+id = 12
+type = "story"
+title = "Every pull request runs the server's tests"
+description = "Each pull request to `main` builds the server, runs its tests and shows the result, before any game code exists. The maintainer makes the check mandatory."
+verify = "A pull request with a failing test on purpose shows a red check and cannot be merged; the same pull request turns green once the test passes."
+covers = ["E01-REQ-58", "E01-REQ-59", "E01-REQ-60", "E01-REQ-61"]
+okrs = []
+invariants = ["INV-2"]
+context = ["docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md"]
+after = []
+hitl = true
+risk = "low"
+references = ["parent — docs/initiative-palaestra-v1/tickets/epic-join-and-move/epic-join-and-move.md, section Requirements", "architecture — docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md, section Invariants and decisions (AD-10)", "architecture — docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md, section Stack"]
+refine = true
+
+[[entry]]
 id = 1
 type = "story"
 title = "A player joins and stands on Nuketown"
@@ -10,7 +26,7 @@ covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", 
 okrs = ["OKR-3"]
 invariants = ["INV-1", "INV-2", "INV-4", "INV-5"]
 context = ["docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md"]
-after = []
+after = [12]
 hitl = true
 risk = "high"
 references = ["parent — docs/initiative-palaestra-v1/tickets/epic-join-and-move/epic-join-and-move.md, section Requirements", "architecture — docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md, section Invariants and decisions (AD-1, AD-8, AD-9, AD-10, AD-11)"]
@@ -26,7 +42,7 @@ covers = ["E01-REQ-10", "E01-REQ-11", "E01-REQ-12", "E01-REQ-13"]
 okrs = []
 invariants = ["INV-2"]
 context = ["docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md"]
-after = []
+after = [12]
 hitl = false
 risk = "high"
 references = ["parent — docs/initiative-palaestra-v1/tickets/epic-join-and-move/epic-join-and-move.md, section Requirements", "architecture — docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md, section Invariants and decisions (AD-10, AD-12)"]
