@@ -94,6 +94,8 @@ Most directories do not exist yet. Create them only when the task needs them.
   volume. Never bundle or distribute them.
 - Never send stats commands to the client without an explicit decision from
   the maintainers.
+- Follow `docs/web-interface-design.md` for any visible change to the web
+  interface.
 
 ## Never commit or publish
 
