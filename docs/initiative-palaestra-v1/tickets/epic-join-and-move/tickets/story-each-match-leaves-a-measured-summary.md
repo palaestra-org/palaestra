@@ -1,0 +1,57 @@
+---
+id: 10
+type: story
+title: "Each match leaves a measured summary"
+parent: epic-join-and-move
+covers: ["E01-REQ-44", "E01-REQ-45", "E01-REQ-46", "E01-REQ-47", "E01-REQ-48"]
+okrs: ["OKR-1", "OKR-2", "OKR-3", "OKR-4"]
+invariants: []
+context: ["docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md"]
+after: [5]
+refined: true
+hitl: true
+risk: medium
+---
+
+# Each match leaves a measured summary
+
+## Description
+
+When a match ends, one log summary tells the maintainer whether the rate, corrections, display delay and cost meet the targets. The maintainer plays one session over the Internet.
+
+## Requirements
+
+- **E01-REQ-44 (OKR-1) — Match summary:** WHEN a match ends, or the game server stops during a match, the game server shall log one summary with unexpected disconnects.
+- **E01-REQ-45 (OKR-3) — Rate in the summary:** The match summary shall give the share of updates sent on time at the configured rate.
+- **E01-REQ-46 (OKR-2) — Corrections in the summary:** The match summary shall give the number of position corrections for each player.
+- **E01-REQ-47 (OKR-4) — Display delay in the summary:** The match summary shall give the median display delay of each player.
+- **E01-REQ-48 (OKR-3) — Cost in the summary:** The match summary shall give CPU, memory, and bandwidth and mean update size per player.
+
+## Invariants & Boundaries
+
+- Binding invariants: none beyond the epic's
+- Binding architecture decisions: `AD-8` (three clocks), `AD-9` (one thread owns the world)
+- Must not change: Send times: measuring must not delay an update. The figures of the earlier load runs stay comparable.
+
+## Verification
+
+| Case / ID | Input / Condition | Expected Observable Output | Check Method |
+| --- | --- | --- | --- |
+| E01-REQ-44 | Server stopped during a match; one client killed before that | One summary; one unexpected disconnect | Automated test |
+| E01-REQ-45 | Sending delayed on purpose for 1 % of updates | The share drops by 1 point | Automated test |
+| E01-REQ-46 | Simulated client forced into 3 corrections | 3 for this player, 0 for the other | Automated test |
+| E01-REQ-47 | Real client over the Internet | Median within 5 ms of the rate test tool used for the brief | Person with a real client |
+| E01-REQ-48 | Two clients, 10 minutes | Values within 5 % of the operating system's own counters | Local test with game files |
+
+Verify: After a 10-minute session with two real clients over the Internet, one summary line gives every measure of the spine, and the median display delay is 60 ms or less.
+
+## References
+
+- parent — docs/initiative-palaestra-v1/tickets/epic-join-and-move/epic-join-and-move.md, section Requirements
+- architecture — docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md, section Invariants and decisions (AD-8, AD-9)
+
+## Notes
+
+- Decision (2026-12-22): the summary is written at match end and at a requested stop. In E01 most matches end with a stop; E03 adds the final score and reuses the same summary.
+- Assumption: an update is on time when it leaves less than 2 ms after its planned time. The PRD does not define `on time`; the test strategy proposes the same value.
+- Assumption: a crash leaves no summary. The exit code shows it, as the spine says.
