@@ -1,0 +1,60 @@
+---
+id: 2
+type: story
+title: "The server reads the original scripts from the host's game files"
+parent: epic-join-and-move
+covers: ["E01-REQ-10", "E01-REQ-11", "E01-REQ-12", "E01-REQ-13"]
+okrs: []
+invariants: ["INV-2"]
+context: ["docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md"]
+after: []
+refined: true
+hitl: false
+risk: high
+---
+
+# The server reads the original scripts from the host's game files
+
+## Description
+
+The server opens the host's mounted game files and finds every script and map object that free-for-all on Nuketown needs. It reports them at startup.
+
+## Requirements
+
+- **E01-REQ-10 — Scripts and map objects read:** WHEN the game server starts, the game server shall read the free-for-all and Nuketown scripts and the map's object list from the mount.
+- **E01-REQ-11 — Script report:** WHEN the scripts are read, the game server shall log the number of scripts, functions and functions it cannot decode.
+- **E01-REQ-12 — No asset on disk:** The game server shall write no extracted game asset to disk.
+- **E01-REQ-13 — Bad game files:** IF a required game file is missing or unreadable, THEN the game server shall keep running and log an error that names the file.
+
+## Invariants & Boundaries
+
+- Binding invariants: `INV-2` (no game assets shipped)
+- Binding architecture decisions: `AD-10` (crate boundaries), `AD-12` (game files read at startup, in memory only)
+- Must not change: The host's installation: the mount is read-only.
+
+## Verification
+
+| Case / ID | Input / Condition | Expected Observable Output | Check Method |
+| --- | --- | --- | --- |
+| E01-REQ-10 | Real installation, read-only mount | Every script that free-for-all and Nuketown import is found; the object list holds free-for-all spawn points | Local test with game files |
+| E01-REQ-11 | Same start | One log line with the three counts; the undecoded count is 0 | Local test with game files |
+| E01-REQ-12 | Container with a read-only root file system | The server starts and works; no new file in any volume | Command line |
+| E01-REQ-13 | One file absent; one file cut in half | The server keeps running; the error names the file | Automated test with synthetic files |
+| Damaged data | Random bytes given to the readers | An error, never a crash | Automated test |
+
+Verify: With a real installation mounted read-only, the startup log gives the number of scripts and functions read, with 0 functions it cannot decode.
+
+## References
+
+- parent — docs/initiative-palaestra-v1/tickets/epic-join-and-move/epic-join-and-move.md, section Requirements
+- architecture — docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md, section Invariants and decisions (AD-10, AD-12)
+
+## Notes
+
+- Assumption: the server gets the decryption key from the host's own installation, and the repository holds no key. If this proves impossible, stop and ask the maintainer.
+- Decision (2026-12-22): the map's object list is read here, not in story 3, because the scripts look for spawn points as soon as they start. Story 6 can then start without story 3.
+- Assumption: the object list can be read without decoding the collision. If not, it moves to story 3, and story 6 adds 3 to its `after`.
+- Decision (2026-12-22): a bad game file does not stop the server (AD-12). Story 8 adds the answer over gRPC and the refusal of players.
+- Decision (2026-12-22): logs and test output give counts, never the text of a script.
+- Decision (2026-12-22): once the server needs game files, the join tests of story 1 receive a synthetic world from the test helpers. The released server has no option for it.
+- Check beyond the criteria (high risk): compare the list of scripts with a second installation, in another language if one is available.
