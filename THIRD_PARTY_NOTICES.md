@@ -9,9 +9,9 @@ which remain under their own licenses. Exact sources and commits are pinned in
 
 - Source: https://github.com/bmad-code-org/BMAD-METHOD
 - Commit: `466d3822ba28eeff215d08a52500b2aa4df06cf3` (module version 7.2.1)
-- Files: `.claude/skills/bmad/`, `.claude/skills/bmad-*/` (except
-  `bmad-tea*`), `.claude/skills/bmod-core-tools/`,
-  `.claude/skills/bmod-method/`, `.claude/skills/bmod-toolsmith/`,
+- Files: `.agents/skills/bmad/`, `.agents/skills/bmad-*/` (except
+  `bmad-tea*`), `.agents/skills/bmod-core-tools/`,
+  `.agents/skills/bmod-method/`, `.agents/skills/bmod-toolsmith/`,
   `_bmad/scripts/` and `_bmad/method/scripts/`
 - License: MIT. The `CONTRIBUTORS.md` and `TRADEMARK.md` files referenced
   below live in the upstream repository.
@@ -53,8 +53,8 @@ for any other purpose. See [TRADEMARK.md](TRADEMARK.md) for detailed guidelines.
 
 - Source: https://github.com/bmad-code-org/bmad-method-test-architecture-enterprise
 - Commit: `bd8a25f701103bd2e4804068477f20ce35aa2599` (module version 4.10.3)
-- Files: `.claude/skills/bmad-tea/`, `.claude/skills/bmad-tea-*/` and
-  `.claude/skills/bmod-tea/`
+- Files: `.agents/skills/bmad-tea/`, `.agents/skills/bmad-tea-*/` and
+  `.agents/skills/bmod-tea/`
 - License: MIT
 
 ```text
