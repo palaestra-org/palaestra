@@ -75,8 +75,8 @@ footer a{color:inherit}
 </div>
 <p>A player's bad connection, a failure of the host or a power cut do not count.</p>
 <div class="scroll"><table class="stack"><thead><tr><th>Epic</th><th>What must always be true</th></tr></thead><tbody>
-<tr><td>E01 Move</td><td>The client decodes exactly what the server meant to send. Game time never stalls or goes back. No impossible movement, no player who appears or disappears without a cause, no weapon change, no death</td></tr>
-<tr><td>E02 Shoot</td><td>Each loss of health, death, change of weapon or ammunition has a cause</td></tr>
+<tr><td>E01 Move</td><td>The client decodes exactly what the server meant to send. Game time always moves forward by the expected step. No impossible movement, no player who appears or disappears without a cause, no weapon change, no death</td></tr>
+<tr><td>E02 Shoot</td><td>Each loss of health, death, respawn, change of weapon or ammunition has a cause</td></tr>
 <tr><td>E03 Match</td><td>Score, time, class, killcam and next match stay coherent over full matches</td></tr>
 <tr><td>E04 Cheats</td><td>Honest players are never corrected or refused</td></tr>
 </tbody></table></div>
@@ -91,7 +91,7 @@ footer a{color:inherit}
 <tr><td>The original scripts run almost correctly</td><td data-l="Tests">One small program per language rule</td><td data-l="Not seen">Everything the real scripts do</td></tr>
 <tr><td>Hits differ from the original</td><td data-l="Tests">Known rules on invented walls</td><td data-l="Not seen">The match with the original</td></tr>
 <tr><td>The server cannot hold 18 players</td><td data-l="Tests">Short load run in the pipeline</td><td data-l="Not seen">Final figures, on a dedicated machine</td></tr>
-<tr><td>Cheat checks punish honest players</td><td data-l="Tests">Each forged command has an honest twin that must pass</td><td data-l="Not seen">Corrections in real play: 0 expected</td></tr>
+<tr><td>Cheat checks punish honest players</td><td data-l="Tests">Each forged command has an honest twin that must pass</td><td data-l="Not seen">Corrections in real play, with 0 as the target</td></tr>
 <tr><td>A stranger controls the server from the web</td><td data-l="Tests">Check every route</td><td data-l="Not seen">Nothing</td></tr>
 <tr><td>A game file is published</td><td data-l="Tests">Refuse files by extension, content and size</td><td data-l="Not seen">A file pushed without the local command, or one the check does not recognise</td></tr>
 </tbody></table></div>
@@ -115,7 +115,7 @@ footer a{color:inherit}
 <p><span class="warn">The price to pay:</span> our code and our tests share one reading of the format. If both are wrong together, everything is green. So someone has to play.</p>
 <div class="scroll"><table class="stack"><thead><tr><th>To check</th><th>What a person does</th><th>What the server reports</th></tr></thead><tbody>
 <tr><td>The client understands our messages</td><td data-l="Person">Joins, and looks at what the story changed</td><td data-l="Server">Updates never acknowledged</td></tr>
-<tr><td>Movement matches the original</td><td data-l="Person">Walks, jumps and climbs</td><td data-l="Server">Position corrections. Any pull back is a fault: 0 expected</td></tr>
+<tr><td>Movement matches the original</td><td data-l="Person">Walks, jumps and climbs</td><td data-l="Server">Position corrections, with 0 as the target</td></tr>
 <tr><td>The original scripts run</td><td data-l="Person">Plays a match</td><td data-l="Server">Missing engine functions and stopped script threads</td></tr>
 <tr><td>The map is read correctly</td><td data-l="Person">Walks along the walls</td><td data-l="Server">Spawn points with no ground or no room</td></tr>
 <tr><td>Hits match the original</td><td data-l="Person">In E02, fires the same short list of shots on both servers</td><td data-l="Server">Nothing: the person compares</td></tr>
@@ -136,27 +136,29 @@ footer a{color:inherit}
 <div><b>1 core</b><span>of processor at most, for the server</span></div>
 <div><b>512 MB</b><span>of memory at most</span></div>
 </div>
-<p><b>Why 22 ms:</b> after that, the client has no data left to display. It is a strict limit, not a freeze that someone has seen.</p>
+<p><b>Why 22 ms:</b> after that, the client has nothing new to display. It is a strict limit, not a freeze that someone has seen.</p>
+<p>The run also fails if a simulated player sees something impossible, such as a weapon that changes by itself.</p>
 <div class="scroll"><table class="stack"><thead><tr><th>Cause of a longer gap</th><th>Result</th></tr></thead><tbody>
-<tr><td>Our server, the CPU limit, or unknown</td><td>The run fails</td></tr>
+<tr><td>Our server, its CPU limit, or unknown</td><td>The run fails</td></tr>
 <tr><td>The machine was busy elsewhere, with proof</td><td>The run is invalid and repeated once. Invalid twice: this machine cannot host the test</td></tr>
 <tr><td>Seen by the client only</td><td>Recorded, then investigated</td></tr>
 </tbody></table></div>
-<p class="gap">Zero corrections in this test proves little, because the simulated player may share our own mistakes. Real play judges movement.</p>
+<p class="gap">Corrections are only recorded here, because a simulated player does not have the map. Real play judges movement.</p>
 <p>In E03, simulated matches also run for a whole night before friends come to play.</p>
 </div></section>
 
 <section class="band tint"><div class="in">
 <h2>Still open</h2>
 <ul class="plain">
-<li><b>The 22 ms limit.</b> Nobody has measured our server yet. If zero longer gaps is out of reach on a healthy machine, the figures go to the maintainer. The rule is never loosened silently.</li>
+<li><b>The 22 ms limit.</b> Nobody has measured our server yet. If zero longer gaps is out of reach on a healthy machine, the figures go to the maintainer. No one loosens the rule alone.</li>
+<li><b>What makes a real match not clean.</b> The maintainer decides whether a tiny gap or correction that nobody noticed counts.</li>
 <li><b>The size above which a file is refused.</b> The story on the test pipeline sets it.</li>
 <li><b>Counting refused updates.</b> Seen with one player in a still world. Story 1 checks it there, story 5 checks it with players who move.</li>
 <li><b>NestJS 12 with Vitest.</b> It may need one more setting. The first API story finds out.</li>
 </ul>
 </div></section>
 
-<footer class="band"><div class="in"><p>Reading view of version 4.0.0, 2026-12-23. The reference is <a href="test-strategy-palaestra-v1.md">test-strategy-palaestra-v1.md</a>.</p></div></footer>
+<footer class="band"><div class="in"><p>Reading view of version 4.1.0, 2026-12-23. The reference is <a href="test-strategy-palaestra-v1.md">test-strategy-palaestra-v1.md</a>.</p></div></footer>
 
 <script>
 {

@@ -2,7 +2,7 @@
 title: "Palaestra V1 — Test Strategy"
 template: test-design-system
 label: "Test Strategy"
-version: 4.0.0
+version: 4.1.0
 status: draft
 created: "2026-12-22"
 updated: "2026-12-23"
@@ -45,17 +45,17 @@ The game behaves correctly throughout a match.
 - **During a match:** zero freeze caused by the server, and zero incoherence. Causes outside our control do not count: a player's connection, a failure of the host, a power cut.
 - **Over time:** at least 99 matches out of 100 without a problem caused by the server. This is a long-term goal, not a condition to ship V1.
 
-What must stay true in each epic:
+The [PRD](../initiative-palaestra-v1/prd-palaestra-v1/prd-palaestra-v1.md) (OKR-1, OKR-3) holds the full rule. The [spine](../initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md), under *Measurements for the maintainer*, lists the **coherence checks** of each epic and the causes of a gap. This document says where each one is tested:
 
-| Epic | Always true |
-|---|---|
-| E01 | **What the client decodes equals what the server meant to send**, field by field. Game time and update numbers never stall or go back. No impossible movement, except at a spawn. No player appears or disappears without a cause. The held weapon never changes. Nobody dies |
-| E02 | Each loss of health, death, change of weapon or ammunition has a cause |
-| E03 | Score, time, class, killcam and next match stay coherent over full matches |
-| E04 | Honest players are never corrected or refused |
+| What to prove | Where | Level |
+|---|---|---|
+| **What each client decodes equals what the server meant to send**, for every update | 18 simulated clients on a synthetic world; the test holds both ends | Integration |
+| No player appears or disappears without a join or a leave | An open synthetic world only: on a real map, the server may leave out a player that a client cannot see | Integration |
+| 0 corrections | An open synthetic world, clean network, players kept apart | Integration |
+| Each other coherence check (E01-REQ-63) | One forbidden state on purpose must fail the check; then the check runs in every load run | Unit, then load |
+| No gap caused by the server (E01-REQ-62), and the right cause for each gap (E01-REQ-45) | A replaced clock and delays added on purpose; then the final load figures | Integration, then load |
 
-- Most of these are integration tests of the server: the test holds both the state the server meant to send and the state the simulated client decoded. The load run repeats what a client can see alone.
-- **This list is a minimum.** Each epic adds its own checks. A bug found in play adds one, whenever a test can detect it.
+- **The coherence checks are a minimum.** Each epic adds its own. A bug found in play adds one, whenever a test can detect it.
 - E03 and E04 each get a test plan before their stories are written.
 
 ## Where to test hardest
@@ -67,7 +67,7 @@ What must stay true in each epic:
 | 3 | Original scripts run almost correctly | OKR-1, OKR-2 | One program per language rule | **Everything the real scripts do** |
 | 4 | Hits differ from the original | OKR-2 | Known rules on synthetic walls | **The match with the original** |
 | 5 | One thread cannot hold 18 players (AD-9) | OKR-3 | Load from the first story that moves players | Final figures, on a dedicated machine |
-| 6 | Cheat checks punish honest players (E04) | OKR-2 | Each forged command has an honest twin that must pass | 0 corrections in every session |
+| 6 | Cheat checks punish honest players (E04) | OKR-2 | Each forged command has an honest twin that must pass | Corrections in every session, with 0 as the target |
 | 7 | A stranger controls the server from the web | INV-7, AD-14, AD-15 | Tests over every route | Nothing |
 | 8 | A game file is published | INV-2 | The refusal of forbidden files, in the local command and in the pipeline | **A file pushed without the local command, or one the check does not recognise** |
 
@@ -90,9 +90,11 @@ There is no coverage percentage. The list of missing engine functions, in the st
 | **End to end** | The whole product: web interface, API, PostgreSQL and the real game server, started without game files (AD-12) | The Compose files |
 | **Play** | The real client on a normal server with its game files | A person |
 
-Two terms used below:
+Terms used below:
 
 - **Normal server:** the released server, started as for play, with the game files of the host's own installation.
+- **On time:** sent less than 2 ms after the planned time. A skipped update counts as late.
+- **Gap:** more than one interval plus 5 ms between two updates to one player, about 22 ms at 60 per second.
 - **Unusable delta:** an update built on an earlier one that the client no longer holds, so the client cannot decode it.
 
 - One documented command per area runs the same checks locally as in the pipeline, with the refusal of forbidden files.
@@ -147,8 +149,7 @@ Three rules keep this honest when an agent writes both sides:
 | Hits, damage and wall penetration follow the known rules (E02) | Predefined shots on synthetic walls, with the expected result | Unit |
 | Same inputs, same match (AD-9) | Run the same synthetic inputs twice with the same random seed, compare the state after each one | Integration |
 | Settings survive a crash and apply at the right time (AD-5, INV-8) | Kill the server while it saves; change settings during a match | Integration |
-| What the client decodes is what the server meant to send, and the rest of [What V1 must hold](#what-v1-must-hold) | Simulated clients move through a synthetic world; each decoded state is compared with the server's own | Integration |
-| Updates leave on time; a late one is counted with its cause | A replaced clock, and delays added on purpose | Unit, integration |
+| Decoded state, coherence, corrections, gaps and their causes | See [What V1 must hold](#what-v1-must-hold) | Unit, integration |
 | Kick, player list, and a setting that waits for the next match (INV-8) | gRPC calls to the server while simulated clients play in a synthetic world | Integration |
 | No stats command, no contact with Plutonium's list (INV-5, INV-4) | List every outgoing message type; record every address the server sends to | Unit, integration |
 
@@ -188,40 +189,32 @@ One command starts 18 simulated clients, built in release mode like the server. 
 
 | Run | Server | Pass condition |
 |---|---|---|
-| **Pipeline**, 30 seconds | Synthetic world, started by the test, clean network, players apart | No crash, disconnect, unusable delta or correction. No condition on real time |
+| **Pipeline**, 30 seconds | Synthetic world, started by the test | No crash, disconnect or unusable delta (E01-REQ-57). No condition on real time |
 | **Early measurements**, 10 minutes | Synthetic world, any machine | None. Figures close to the limits go to the architect |
 | **Final figures**, launched by a person: end of E01, then E03 with shots, killcam and a full match. Three 10-minute runs after one warm-up | A normal server on a dedicated machine | The table below, for **every** run |
-| **CPU limit**, 10 minutes, with the final figures | The same server, limited to 1 vCPU by a quota instead of one core | The table below |
+| **CPU quota**, one separate run with the final figures | The same server, with a quota of 1 vCPU instead of one core | None. Share on time, throttling and gaps are recorded |
 | **Overnight, E03**: matches one after the other | The same normal server | No crash, no disconnect, no gap caused by the server. Memory is recorded; the maintainer sets a limit after the first night. Passes before friends come to count matches for OKR-1 |
 
 | Measure at 60 updates per second | Pass condition |
 |---|---|
-| **Gap between two updates sent to one player** | No gap above one interval plus 5 ms (about 22 ms) caused by the server |
-| Game time | Advances by the expected step in each update |
-| Updates sent on time | 99 % or more (Passable), 99.9 % (Good) |
+| Gaps caused by the server (E01-REQ-62) | 0 |
+| Coherence checks that a client can make alone (E01-REQ-63) | 0 failed |
+| Updates sent on time (E01-REQ-49) | 99 % or more (Passable), 99.9 % (Good) |
 | Unusable deltas, disconnects | 0 |
-| What a client can see of [What V1 must hold](#what-v1-must-hold) | No breach |
-| Cost | Within 1 vCPU and 512 MB |
+| Cost (E01-REQ-50) | One core, 512 MB |
+| Corrections, and gaps seen only by a client | Recorded, no pass condition |
 
-The server is pinned to one processor core, and the clients run on others. Runs at 125 per second, and with delay and loss, are recorded with no pass condition beyond 0 unusable deltas. After the first play session, compare the traffic per player in the match summaries, and adjust the simulated client if it is lighter than a real one.
+The server is pinned to one processor core, and the clients run on others. Runs at 125 per second, and with delay and loss (E01-REQ-51), are recorded with no pass condition beyond 0 unusable deltas. After the first play session, compare the traffic per player in the match summaries, and adjust the simulated client if it is lighter than a real one.
 
-**Why 22 ms.** The client displays the world one interval plus 5 ms behind the server. After a longer gap, it has no data left to display. This is a strict limit, not a freeze that someone has seen. A share is not enough: a 6-second freeze in a 10-minute match still scores 99 % on time.
+**Fail or invalid.** The table of causes in the [spine](../initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md) decides. A gap from the server's work, its threads, its CPU limit or an unknown cause fails the run. A machine proven to have been taken away makes the run invalid: report it and repeat it once. Invalid twice means that this machine cannot host the test.
 
-**What a gap means.** The server measures each gap when it sends, and logs its cause.
+**Why both measures.** A share hides freezes: a 6-second freeze in a 10-minute match still scores 99 % on time. After a gap, the client has no new data to display. That is a strict limit, not a freeze that someone has seen: PRD question OQ-6 asks from what length players notice.
 
-| Cause | Result |
-|---|---|
-| Our work, our threads, the CPU limit, or unknown | The run **fails** |
-| The machine was taken away from the server, and the operating system's counters prove it | The run is **invalid**. Report it and repeat it once. Invalid twice: this machine cannot host the test |
-| Seen by the client only | Recorded, then investigated |
+Nobody has measured our server yet. If 0 gaps proves out of reach on a healthy machine, the maintainer decides from the figures. No one loosens the rule alone.
 
-Nobody has measured our server yet. If zero gaps proves out of reach on a healthy machine, the figures go to the maintainer. The rule is never loosened silently.
+**Why the load run does not judge corrections.** The simulated client has no map (E01-REQ-09), so its corrections on Nuketown prove nothing. On the synthetic world, a correction shows a real fault, but a pass proves little: the simulated client may share our movement code and its mistakes. Real play judges movement.
 
-**What "on time" means.** An update is on time when it leaves less than **2 ms** after its planned time. The share counts every *planned* update, so a skipped one is late. Of the 5 ms that absorb every delay on the way, the server may use 2 and leaves 3 to the network.
-
-**What zero corrections proves here.** Little. The simulated client may share our movement code, and then it shares its mistakes. A failure shows a real fault; a pass does not show that movement is right. On a normal server the simulated client does not have the map, so corrections are only recorded. Real play judges movement, with a target of zero.
-
-**Comparison with the original server.** Once, at the end of the alpha: during an evening on the original server, read the CPU and memory of all its processes, Wine included, with no limit applied to it. Compare them with the 18-client run on the same machine. State both player counts; never extrapolate.
+**Comparison with the original server.** The one that counts closes the alpha, with shots, killcam and a full match. The one at the end of E01 is only indicative. During an evening on the original server, read the CPU and memory of all its processes, Wine included, with no limit applied to it. Compare them with the 18-client run on the same machine. State both player counts; never extrapolate.
 
 ## What only play proves
 
@@ -240,7 +233,7 @@ No automated test covers these. A mistake here stays invisible until someone pla
 
 **How to read two of them:**
 
-- *Corrections:* the client's own movement code is the original's, so 0 corrections in normal play means the same movement. The target is zero: any pull back counts as a fault. The server must still correct a false position; a test covers that.
+- *Corrections:* the client's own movement code is the original's, so 0 corrections in normal play means the same movement. The target is zero. Two moving players who touch may be an exception: E01 story 5 checks it. The server must still correct a false position; a test covers that.
 - *Updates never acknowledged:* on a local network, 0 is expected, as long as the client sends packets at least as often as the server sends updates. Over the Internet, a loss gives the same count, so it proves nothing.
 
 **When to play:**
@@ -277,7 +270,8 @@ Nothing else until a need shows. In particular: no contract-testing service (one
 
 | Point | Current choice | Settled by |
 |---|---|---|
-| 2 ms on time, 22 ms between updates | As reasoned in [Load](#load). Not measured on our server yet | Maintainer, after the first load figures |
+| Can the server hold 0 gaps? | Not measured yet | Maintainer, after the first E01 load figures |
+| From what length players notice a gap, and whether a tiny gap or correction that nobody noticed makes a real match not clean | Open: PRD question OQ-6 | Maintainer |
 | Size above which the forbidden files check refuses a file | None yet | Story on the test pipeline |
 | Counting refused updates through acknowledgements, still world | Seen with one player | E01 story 1 (a player joins) |
 | The same count in a moving world | Not seen. If it fails, play that session at 20 updates per second | E01 story 5 (two players see each other move) |
