@@ -1,0 +1,3 @@
+# Build a readable HTML page beside every document, without asking.
+[workflow]
+view = "always"
