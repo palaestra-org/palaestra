@@ -26,9 +26,9 @@ Two friends move around Nuketown together at 60 updates per second, with less di
 
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Stories |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| OKR-1 | Clean matches: Consecutive full matches with no crash, no unexpected disconnect and no bug that interrupts play | — | 10 | 30 | 100 | Server logs, plus the maintainer's verdict after each match | S10 |
+| OKR-1 | Clean matches: Consecutive full matches with no crash, no unexpected disconnect, no bug that interrupts play, and no server-caused freeze or state change without a cause that anyone noticed | — | 10 | 30 | 100 | Server logs, plus the maintainer's verdict after each match | S10, S11 |
 | OKR-2 | Game feel: Players' verdict on movement, shooting and hits; server position corrections during normal play | — | No difference reported; under 1 correction per player per hour | No difference reported; 0 corrections | — | Maintainer's verdict; correction counter in the server logs | S4, S9, S10 |
-| OKR-3 | Rate held: Share of network frames sent on time at the configured rate, all players connected | 20 per second, fixed (original server) | 99 % at 60 per second | 99.9 % at 60 per second | 99.9 % at 125 per second with 18 players | Server metric over each match | S1, S5, S10, S11 |
+| OKR-3 | Rate held: Share of network frames sent on time at the configured rate, all players connected; server-caused gaps between two updates to one player | 20 per second, fixed (original server) | 99 % at 60 per second, 0 gaps in the load test | 99.9 % at 60 per second, 0 gaps in the load test | 99.9 % at 125 per second with 18 players, 0 gaps in the load test | Server metric over each match; load test | S1, S5, S10, S11 |
 | OKR-4 | Display delay: Median client display delay over the Internet | 81 ms | 60 ms or less | 48 ms or less | 39 ms or less | Same tool as the brief's rate tests | S10 |
 
 ## Invariants
@@ -86,7 +86,7 @@ Two friends move around Nuketown together at 60 updates per second, with less di
 - **E01-REQ-42 (OKR-2) — Other movements:** WHILE a player crouches, lies prone, dives or climbs over an obstacle, the game server shall compute the position that the client predicted.
 - **E01-REQ-43 — No room to stand:** IF a player asks to stand where the map leaves no room, THEN the game server shall keep the lower stance.
 - **E01-REQ-44 (OKR-1) — Match summary:** WHEN a match ends, or the game server stops during a match, the game server shall log one summary with unexpected disconnects.
-- **E01-REQ-45 (OKR-3) — Rate in the summary:** The match summary shall give the share of updates sent on time at the configured rate.
+- **E01-REQ-45 (OKR-3) — Rate and gaps in the summary:** The match summary shall give the share of updates sent on time, and each player's gaps above one interval + 5 ms with their cause.
 - **E01-REQ-46 (OKR-2) — Corrections in the summary:** The match summary shall give the number of position corrections for each player.
 - **E01-REQ-47 (OKR-4) — Display delay in the summary:** The match summary shall give the median display delay of each player.
 - **E01-REQ-48 (OKR-3) — Cost in the summary:** The match summary shall give CPU, memory, and bandwidth and mean update size per player.
@@ -103,6 +103,8 @@ Two friends move around Nuketown together at 60 updates per second, with less di
 - **E01-REQ-59 — Failed check:** IF the format, lint, build or a test fails, THEN the pipeline shall fail the pull request's check and name the failed step.
 - **E01-REQ-60 — Self-contained tests:** The unit and integration tests shall pass after a `git clone` with the documented tools only, start by themselves every service they need, and need no game files.
 - **E01-REQ-61 — Same checks locally:** One documented command shall run the same checks on a contributor's machine as the pipeline.
+- **E01-REQ-62 (OKR-3) — No server-caused gap:** WHILE 18 simulated clients move, the game server shall cause no gap above one interval + 5 ms between two updates to one client.
+- **E01-REQ-63 (OKR-1) — Coherent game:** IF a simulated client decodes a state that a coherence check forbids, THEN the simulated client shall fail its run and name the update and the check.
 
 ## Story Coverage Matrix
 
@@ -119,7 +121,7 @@ Two friends move around Nuketown together at 60 updates per second, with less di
 | **S8** | The host sets up the server from the command line | E01-REQ-34, E01-REQ-35, E01-REQ-36, E01-REQ-37, E01-REQ-38, E01-REQ-39, E01-REQ-40, E01-REQ-41, E01-REQ-56 | INV-4, INV-8 | — |
 | **S9** | A player crouches, lies prone, dives and climbs | E01-REQ-42, E01-REQ-43 | INV-1, INV-3 | OKR-2 |
 | **S10** | Each match leaves a measured summary | E01-REQ-44, E01-REQ-45, E01-REQ-46, E01-REQ-47, E01-REQ-48 | — | OKR-1, OKR-2, OKR-3, OKR-4 |
-| **S11** | Eighteen simulated players hold 60 updates per second | E01-REQ-49, E01-REQ-50, E01-REQ-51 | INV-1, INV-3 | OKR-3 |
+| **S11** | Eighteen simulated players hold 60 updates per second | E01-REQ-49, E01-REQ-50, E01-REQ-51, E01-REQ-62, E01-REQ-63 | INV-1, INV-3 | OKR-1, OKR-3 |
 
 ## Build order
 
@@ -191,8 +193,8 @@ Each story was challenged from the developer's view (size, testable criteria, ne
 
 - Two real clients move around Nuketown together at 60 updates per second with 0 position corrections (OKR-2, `INV-1`, `INV-3`).
 - The match summary of a two-player Internet session shows at least 99 % of updates on time and a median display delay of 60 ms or less (OKR-3, OKR-4).
-- Eighteen simulated clients hold 99 % of updates on time at 60 per second, within 1 vCPU and 512 MB (OKR-3).
-- Ten sessions in a row end with no crash and no unexpected disconnect (OKR-1).
+- In every load run, eighteen simulated clients get 99 % of updates on time at 60 per second, with 0 server-caused gaps and no failed coherence check, within one core and 512 MB (OKR-1, OKR-3).
+- Ten sessions in a row end with no crash, no unexpected disconnect, and no server-caused freeze or state change without a cause that anyone noticed (OKR-1).
 - The host sets the name, password, slots and update rate from the command line, and a wrong password is refused.
 
 ## Boundaries
@@ -227,3 +229,4 @@ Each story was challenged from the developer's view (size, testable criteria, ne
 - Decision (2026-12-23): two automated levels in E01. Unit tests cover one crate. Integration tests cover several crates together on one machine, with the simulated client over loopback and synthetic data.
 - Decision (2026-12-23): tests are self-contained (E01-REQ-60): nobody starts or configures a service by hand. A test may start its own container with Testcontainers, as the management API's integration tests do with PostgreSQL in later epics. The game server's tests have no such need in E01.
 - Assumption: E01 measures position corrections with no weapon action. Aiming slows the player, so a player who aims before E02 can be corrected.
+- Decision (2026-12-23): during a match, the server causes no freeze and no incoherence. In a real match, a defect that nobody noticed does not make the match not clean, but it is logged and fixed. The load test stays strict. The checks of story 11 are a minimum: a bug found in play adds a test when a test can detect it. The PRD (OKR-1, OKR-3) and the spine (Measurements) hold the full rule.
