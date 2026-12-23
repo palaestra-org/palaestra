@@ -36,12 +36,12 @@ Two real clients share the map and see each other walk, sprint, jump and turn wi
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E01-REQ-22 | Player A walks, sprints, jumps and turns | Player B sees the right place, direction and animation, with no stutter | Person with a real client |
-| E01-REQ-23 | A leaves, then joins again | A disappears for B, then appears again | Automated test, then real clients |
-| E01-REQ-24 | A runs into B | Both stop; 0 corrections | Person with a real client |
-| Baseline | B loses 10 % of its packets | B still sees A move; no delta outside the window | Automated test |
-| E01-REQ-57 | 18 moving simulated clients: 30 seconds in the test suite, then 10 minutes on the maintainer's machine | No crash, disconnect or unusable delta; the figures of the long run are recorded, with no pass condition | Automated test, then command line |
-| Replay | A recorded two-player session replayed twice | The same state after every input | Automated test |
+| E01-REQ-22 | Player A walks, sprints, jumps and turns | Player B sees the right place, direction and animation, with no stutter | Integration test, then real clients |
+| E01-REQ-23 | A leaves, then joins again | A disappears for B, then appears again | Integration test, then real clients |
+| E01-REQ-24 | A runs into B | Both stop; 0 corrections | Integration test on a synthetic world, then real clients |
+| Baseline | B loses 10 % of its packets | B still sees A move; no delta outside the window | Integration test |
+| E01-REQ-57 | 18 moving simulated clients: 30 seconds in the test suite, then 10 minutes on the maintainer's machine | No crash, disconnect or unusable delta; the figures of the long run are recorded, with no pass condition | Integration test, then command line |
+| Repeatable | Predefined inputs of two simulated players, run twice | The same state after every input | Integration test |
 
 Verify: Two real clients follow each other around Nuketown for 10 minutes at 60 updates per second: the other player looks right and no one is corrected.
 
@@ -56,3 +56,4 @@ Verify: Two real clients follow each other around Nuketown for 10 minutes at 60 
 - Decision (2026-12-22): the load measurement of story 1 runs again here, because updates now carry other players. Figures close to the limits go to the architect before story 7.
 - Assumption: the animation that others see follows rules stored in the game files, which the reader of story 2 can open. The builder checks this first.
 - Check beyond the criteria (high risk): one of the two clients joins over the Internet.
+- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.
