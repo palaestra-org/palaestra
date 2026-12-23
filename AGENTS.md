@@ -54,6 +54,10 @@ Most directories do not exist yet. Create them only when the task needs them.
 - Work on the branch in the main checkout. Use a git worktree only when
   several sessions or agents work on the repository in parallel: a worktree
   copies the whole checkout to disk for nothing otherwise.
+- Never rebase or amend a branch once it is pushed: the old and new commits
+  end up side by side in the pull request. To bring in `main`, run
+  `git merge origin/main`, and only when the branch conflicts with it or needs
+  something from it.
 - Pull requests are squash-merged: the PR title becomes the commit subject and
   the PR description becomes the commit body.
 - Never merge a pull request; a maintainer does.
