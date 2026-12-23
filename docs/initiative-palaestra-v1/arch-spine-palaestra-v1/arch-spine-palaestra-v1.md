@@ -2,10 +2,10 @@
 title: "Palaestra V1 — Architecture Spine"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.1.0
+version: 1.2.0
 status: final
 created: "2026-12-21"
-updated: "2026-12-22"
+updated: "2026-12-23"
 sources:
   - ../prd-palaestra-v1/prd-palaestra-v1.md
   - ../../brief-palaestra-v1/brief-palaestra-v1.md
@@ -297,13 +297,33 @@ A history entry keeps its author's name after the account is deleted.
 
 | Measure | Proves |
 |---|---|
-| Share of updates sent on time | OKR-3 |
+| Share of updates sent on time: less than 2 ms after the planned time, a skipped update counts as late | OKR-3 |
+| Gaps above one interval + 5 ms between two updates, per player, with their cause; longest gap | OKR-1, OKR-3 |
 | Position corrections per player | OKR-2 |
 | Median display delay per player | OKR-4 |
 | Unexpected disconnects; crashes, read from exit codes | OKR-1 |
 | CPU, memory and bandwidth per player | OKR-3 counter-metric |
 
-**Resource gate.** In the alpha load test, 18 simulated clients play a match at 60 updates per second. On the same machine, the game server uses less CPU and memory than the original server under Wine with the real players available. The comparison records both player counts. The simulated client never connects to the original server: it could look like an attempt to probe the anti-cheat. The simulated client is a tool in the `server/` workspace: the test needs no real players, and V1 has no bots.
+**Gaps between updates.** The game server measures a gap when the update leaves. The simulated client also records the gaps it sees. A gap seen only by the client is investigated, but it does not count against the server: the load tool can stall too. For each gap, the game server logs the planned time, when the simulation thread woke, when the work ended and when the update left, with the container's CPU throttling and the machine's stolen CPU time.
+
+| Cause shown by the log | Load test | Real match |
+|---|---|---|
+| The server's work, its threads or its own CPU limit | FAIL | Counts against the server |
+| The machine was taken away from the server | INVALID: reported, then repeated once. A second INVALID means that this machine cannot host the test | Recorded, does not count |
+| Unknown | FAIL | Counts against the server |
+
+The limit means "the client has no data left". It is not a proven visible freeze (PRD question OQ-6). Shared pipeline machines pause at random, so the pipeline checks the send logic with a replaced clock and never asserts real time.
+
+**Coherence checks.** The load test fails on a state that the rules of the game forbid. Most of these rules are also tests of the server, where the cause is known. The list is a minimum: each epic adds its own when it is sliced, and a bug found in play adds a test when a test can detect it.
+
+| Epic | First checks |
+|---|---|
+| E01 | Game time and update numbers always move forward by the expected step; no player moves farther than the rules allow, except at a spawn; on an open synthetic world, no player appears or disappears without a join or a leave; the held weapon never changes; no death. In the test suite, what each client decoded equals what the server meant to send |
+| E02 | Each weapon or ammunition change follows a command or a game event; each health loss follows a hit; each death has a cause; each respawn follows a death |
+| E03 | Score, time, class, killcam and next match stay coherent over full matches |
+| E04 | An honest player is never corrected or refused |
+
+**Resource gate.** In the alpha load test, 18 simulated clients play a match at 60 updates per second. On the same machine, the game server uses less CPU and memory than the original server under Wine with the real players available. The original server runs with no CPU or memory limit. This comparison closes the alpha; the one made at the end of E01 is only indicative, because Palaestra then runs neither shots nor killcam. The comparison records both player counts. The simulated client never connects to the original server: it could look like an attempt to probe the anti-cheat. The simulated client is a tool in the `server/` workspace: the test needs no real players, and V1 has no bots.
 
 [ASSUMPTION: the target is 1 vCPU and 512 MB for the game server, and 1 GB of memory for all containers.] One reading of the original server showed about 90 % of one core and 1 GB, with an unknown number of players.
 
@@ -345,4 +365,4 @@ A history entry keeps its author's name after the account is deleted.
 ## Open questions
 
 - Does Let's Encrypt issue an IP certificate to Caddy without a manual step? [Caddy issue 7399](https://github.com/caddyserver/caddy/issues/7399) reported a refusal and was closed as completed in April 2026. E07 confirms it with a test; without it, a host with no domain gets the browser warning.
-- Do 18 players at 60 updates per second fit one simulation thread? The E01 load test answers it, with PRD question OQ-2.
+- Do 18 players at 60 updates per second fit one simulation thread, with 0 server-caused gaps? The E01 load test answers it, with PRD question OQ-2.
