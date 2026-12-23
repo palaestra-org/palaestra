@@ -23,7 +23,7 @@ Each pull request to `main` builds the server, runs its tests and shows the resu
 
 - **E01-REQ-58 — Checks on pull requests:** WHEN a pull request to `main` is opened or updated, the pipeline shall build the server, run its tests and report the result on it.
 - **E01-REQ-59 — Failed check:** IF the format, lint, build or a test fails, THEN the pipeline shall fail the pull request's check and name the failed step.
-- **E01-REQ-60 — No infrastructure:** The game server's unit and integration tests shall pass with no container, no external service, no network beyond the machine and no game files.
+- **E01-REQ-60 — Self-contained tests:** The unit and integration tests shall pass after a `git clone` with the documented tools only, start by themselves every service they need, and need no game files.
 - **E01-REQ-61 — Same checks locally:** One documented command shall run the same checks on a contributor's machine as the pipeline.
 
 ## Invariants & Boundaries
@@ -38,7 +38,7 @@ Each pull request to `main` builds the server, runs its tests and shows the resu
 | --- | --- | --- | --- |
 | E01-REQ-58 | A pull request, then a second push to it | The check runs both times and shows its result on the pull request | Person on GitHub |
 | E01-REQ-59 | Four commits on a trial pull request: bad format, a lint warning, a build error, a failing test | A red check each time, with the name of the failed step | Person on GitHub |
-| E01-REQ-60 | The suite on a fresh clone, dependencies already downloaded, network cut except loopback, no container engine | Every unit and integration test passes | Command line |
+| E01-REQ-60 | The documented command on a fresh clone, with no other setup and no game files | Every unit and integration test passes | Command line |
 | E01-REQ-61 | The documented command, on the same four commits | The same step fails as in the pipeline | Command line |
 | INV-2 | A script dump; then the same file added by force | Git ignores it; then the pipeline check fails and names the file | Command line, then person on GitHub |
 

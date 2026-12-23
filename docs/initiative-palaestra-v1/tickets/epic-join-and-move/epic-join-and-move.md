@@ -101,7 +101,7 @@ Two friends move around Nuketown together at 60 updates per second, with less di
 - **E01-REQ-57 (OKR-3) — Load with moving players:** WHILE 18 simulated clients move and see each other, the game server shall report updates sent on time, CPU and memory.
 - **E01-REQ-58 — Checks on pull requests:** WHEN a pull request to `main` is opened or updated, the pipeline shall build the server, run its tests and report the result on it.
 - **E01-REQ-59 — Failed check:** IF the format, lint, build or a test fails, THEN the pipeline shall fail the pull request's check and name the failed step.
-- **E01-REQ-60 — No infrastructure:** The game server's unit and integration tests shall pass with no container, no external service, no network beyond the machine and no game files.
+- **E01-REQ-60 — Self-contained tests:** The unit and integration tests shall pass after a `git clone` with the documented tools only, start by themselves every service they need, and need no game files.
 - **E01-REQ-61 — Same checks locally:** One documented command shall run the same checks on a contributor's machine as the pipeline.
 
 ## Story Coverage Matrix
@@ -225,5 +225,5 @@ Each story was challenged from the developer's view (size, testable criteria, ne
 - Decision (2026-12-22): load is measured in story 1 (still world), story 5 (moving players) and story 11 (scripts and full setup). Only story 11 has a pass condition.
 - Decision (2026-12-23): unit tests are written before the code, and fail for the expected reason first. Integration tests come with the code, in the same pull request. Each test protects a behaviour of ours: no test only checks a library or fills the pipeline.
 - Decision (2026-12-23): two automated levels in E01. Unit tests cover one crate. Integration tests cover several crates together on one machine, with the simulated client over loopback and synthetic data.
-- Decision (2026-12-23): the game server's unit and integration tests need no container and no external service (E01-REQ-60). The management API, built in later epics, runs its integration tests on a real PostgreSQL started by Testcontainers.
+- Decision (2026-12-23): tests are self-contained (E01-REQ-60): nobody starts or configures a service by hand. A test may start its own container with Testcontainers, as the management API's integration tests do with PostgreSQL in later epics. The game server's tests have no such need in E01.
 - Assumption: E01 measures position corrections with no weapon action. Aiming slows the player, so a player who aims before E02 can be corrected.
