@@ -41,17 +41,18 @@ The host sets the name, password, slots and update rate with a command-line clie
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E01-REQ-34 | Change each of the four settings | The command prints the saved value; it survives a restart | Command line |
-| AD-6 | A change with the command-line client | The server log gives the change with the name `command-line` | Automated test |
-| E01-REQ-35 | 0 and 19 slots; rate 0; empty name | A typed error for each; the file is unchanged | Automated test |
-| E01-REQ-36 | No file; a damaged file | gRPC answers; players are refused; valid settings open the server | Automated test |
-| E01-REQ-37 | New name, slots and rate during a match | No change now; applied when the server starts its next match | Automated test |
-| E01-REQ-38 | Password changed with one player connected | The player stays; the next join needs the new password | Automated test |
-| E01-REQ-39 | Wrong password | The real client shows the cause | Person with a real client |
-| E01-REQ-40 | Slots set to 1; a second player joins | The real client shows that the server is full | Person with a real client |
-| E01-REQ-41 | After the refusals above and one unknown checksum | Each refusal with its time and cause; no password | Command line |
-| E01-REQ-56 | No game files mounted; then one damaged file | gRPC answers and names the file; players are refused | Automated test |
-| Interrupted write | Server killed 100 times while it saves | The file holds the old or the new settings, never a part | Automated test |
+| E01-REQ-34 | Change each of the four settings | The command prints the saved value; it survives a restart | Integration test, then command line |
+| AD-6 | A change with the command-line client | The server log gives the change with the name `command-line` | Integration test |
+| E01-REQ-35 | 0 and 19 slots; rate 0; empty name | A typed error for each; the file is unchanged | Integration test |
+| E01-REQ-36 | No file; a damaged file | gRPC answers; players are refused; valid settings open the server | Integration test |
+| E01-REQ-37 | New name, slots and rate during a match | No change now; applied when the server starts its next match | Integration test |
+| E01-REQ-38 | Password changed with one player connected | The player stays; the next join needs the new password | Integration test |
+| E01-REQ-39 | Wrong password | The real client shows the cause | Integration test, then a real client |
+| E01-REQ-40 | Slots set to 1; a second player joins | The real client shows that the server is full | Integration test, then a real client |
+| E01-REQ-41 | After the refusals above and one unknown checksum | Each refusal with its time and cause; no password | Integration test |
+| E01-REQ-56 | No game files mounted; then one damaged file | gRPC answers and names the file; players are refused | Integration test |
+| Interrupted write | Server killed 100 times while it saves | The file holds the old or the new settings, never a part | Integration test |
+| Contract check | A trial pull request that removes a field from the contract | The pipeline fails and names the field | Person on GitHub |
 
 Verify: On a server with no settings file, the maintainer sets everything from the command line, joins with the password and is refused with a wrong one.
 
@@ -68,3 +69,5 @@ Verify: On a server with no settings file, the maintainer sets everything from t
 - Assumption: the accepted update rates are 20 to 125 per second. The PRD names 60 as the default and 125 as the stretch, but no limits.
 - Assumption: the server refuses an empty password, because AD-5 rules out an open server without a password.
 - Decision (2026-12-22): the contract carries a history entry identifier and an account name for each change. The command-line client sends the name `command-line` and no identifier; the change appears in the logs only (AD-6).
+- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.
+- Decision (2026-12-22): this story creates the gRPC contract, so it also adds the contract's lint and breaking-change check to the pipeline of story 12.

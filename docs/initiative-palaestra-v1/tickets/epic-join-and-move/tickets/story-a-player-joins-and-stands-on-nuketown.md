@@ -45,20 +45,20 @@ One real Plutonium client joins the Rust server by address, stands on Nuketown a
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
 | E01-REQ-01 | Real client, `connect <address>` | The player stands on Nuketown | Person with a real client |
-| E01-REQ-02 | 10 minutes connected | No disconnect; every update acknowledged or accounted for as lost; the client log shows no rejection | Person with a real client, server log |
-| E01-REQ-03 | One simulated hour at 60 per second | Each send time is within 1 ms of origin + n / rate; no drift | Automated test |
-| E01-REQ-04 | Acknowledgements 1 to 15 messages old | The delta names an acknowledged baseline inside the window | Automated test |
-| E01-REQ-05 | Newest acknowledgement is 16 messages old; then none at all | A full update in both cases | Automated test |
-| E01-REQ-06 | Checksum changed by one bit | Refusal message shown; no player created | Automated test, then a real client once |
-| E01-REQ-07 | Client stops sending | Slot freed after 30 seconds | Automated test |
-| E01-REQ-08 | Truncated, random and oversized packets | Packets dropped; the connected client stays | Automated test |
-| E01-REQ-09 | Simulated client run in the test suite | Join, 60 simulated seconds of updates, clean leave | Automated test |
-| E01-REQ-52 | One hour of updates on a test clock | The test ends without waiting; the same inputs give the same updates | Automated test |
-| E01-REQ-53 | Random loss, reordering and late acknowledgements; then a baseline 17 updates old on purpose | No failure in the first case; a failed run in the second | Automated test |
+| E01-REQ-02 | 10 minutes connected | On a local network: no disconnect, and 0 updates never acknowledged | Person with a real client, server log |
+| E01-REQ-03 | One simulated hour at 60 per second | Each send time is within 1 ms of origin + n / rate; no drift | Unit test |
+| E01-REQ-04 | Acknowledgements 1 to 15 messages old | The delta names an acknowledged baseline inside the window | Unit test |
+| E01-REQ-05 | Newest acknowledgement is 16 messages old; then none at all | A full update in both cases | Unit test |
+| E01-REQ-06 | Checksum changed by one bit | Refusal message shown; no player created | Integration test, then a real client once |
+| E01-REQ-07 | Client stops sending | Slot freed after 30 seconds | Integration test |
+| E01-REQ-08 | Truncated, random and oversized packets | Packets dropped; the connected client stays | Integration test |
+| E01-REQ-09 | Simulated client run in the test suite | Join, 60 simulated seconds of updates, clean leave | Integration test |
+| E01-REQ-52 | One hour of updates on a test clock | The test ends without waiting; the same inputs give the same updates | Integration test |
+| E01-REQ-53 | Random loss, reordering and late acknowledgements; then a baseline 17 updates old on purpose | No failure in the first case; a failed run in the second | Integration test |
 | E01-REQ-54 | 18 simulated clients, 60 per second, 10 minutes, maintainer's machine | Figures recorded in the pull request; no pass condition | Command line |
-| INV-4 | Session on a network with no route to the outside | No connection attempt to any address other than the players' | Automated test |
-| INV-5 | Every outgoing message type listed | No stats command; the simulated client fails its run if it receives one | Automated test |
-| INV-2 | A script dump and a file in `server/local-fixtures/` | Git ignores both | Command line |
+| INV-4 | Every address the server sends to during a simulated session | Only the players' addresses | Integration test |
+| INV-5 | Every outgoing message type listed | No stats command; the simulated client fails its run if it receives one | Unit test, then every simulated session |
+| INV-2 | Files added by this story | No capture and no game data among them | Command line |
 
 Verify: The maintainer connects a real client by address, stands on Nuketown for 10 minutes, leaves, then joins again.
 
@@ -77,3 +77,4 @@ Verify: The maintainer connects a real client by address, stands on Nuketown for
 - Assumption: 30 seconds of silence means a lost client.
 - Open question: which parts of the opening state does the client require? Settle this first, in this story; it is the largest unknown of the epic. If a part comes only from the game files, add story 2 to `after`.
 - Check beyond the criteria (high risk): repeat the join with a second Plutonium account, because the opening state can depend on the account.
+- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.

@@ -36,11 +36,12 @@ The server opens the host's mounted game files and finds every script and map ob
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E01-REQ-10 | Real installation, read-only mount | Every script that free-for-all and Nuketown import is found; the object list holds free-for-all spawn points | Local test with game files |
-| E01-REQ-11 | Same start | One log line with the three counts; the undecoded count is 0 | Local test with game files |
-| E01-REQ-12 | Container with a read-only root file system | The server starts and works; no new file in any volume | Command line |
-| E01-REQ-13 | One file absent; one file cut in half | The server keeps running; the error names the file | Automated test with synthetic files |
-| Damaged data | Random bytes given to the readers | An error, never a crash | Automated test |
+| E01-REQ-10 | Synthetic game files; then a server with its real game files | Every script they import and the object list are found; then no script is missing and spawn points are listed | Integration test, then the startup log of a normal server |
+| E01-REQ-11 | Synthetic files with one function that cannot be decoded; then a server with its real game files | One log line with the exact counts; then an undecoded count of 0 | Integration test, then the startup log of a normal server |
+| E01-REQ-12 | Server started with synthetic files in an empty temporary folder | No file exists afterwards except the settings file | Integration test |
+| E01-REQ-13 | One file absent; one file cut in half | The server keeps running; the error names the file | Integration test with synthetic files |
+| Reader | A small game file written by the test helpers, with two scripts and one object list | Both scripts and the object list are found | Unit test |
+| Damaged data | Random bytes given to the readers | An error, never a crash | Unit test |
 
 Verify: With a real installation mounted read-only, the startup log gives the number of scripts and functions read, with 0 functions it cannot decode.
 
@@ -58,3 +59,4 @@ Verify: With a real installation mounted read-only, the startup log gives the nu
 - Decision (2026-12-22): logs and test output give counts, never the text of a script.
 - Decision (2026-12-22): once the server needs game files, the join tests of story 1 receive a synthetic world from the test helpers. The released server has no option for it.
 - Check beyond the criteria (high risk): compare the list of scripts with a second installation, in another language if one is available.
+- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.
