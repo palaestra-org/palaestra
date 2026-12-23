@@ -22,7 +22,7 @@ A group of friends plays a whole evening on Palaestra without a problem, and a s
 
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Children |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| OKR-1 | Clean matches: Consecutive full matches with no crash, no unexpected disconnect, no server-caused freeze, no state change without a cause and no bug that interrupts play | — | 10 | 30 | 100 | Server logs, plus the maintainer's verdict after each match | E01, E02, E03, E04 |
+| OKR-1 | Clean matches: Consecutive full matches with no crash, no unexpected disconnect, no bug that interrupts play, and no server-caused freeze or state change without a cause that anyone noticed | — | 10 | 30 | 100 | Server logs, plus the maintainer's verdict after each match | E01, E02, E03, E04 |
 | OKR-2 | Game feel: Players' verdict on movement, shooting and hits; server position corrections during normal play | — | No difference reported; under 1 correction per player per hour | No difference reported; 0 corrections | — | Maintainer's verdict; correction counter in the server logs | E01, E02, E04 |
 | OKR-3 | Rate held: Share of network frames sent on time at the configured rate, all players connected; server-caused gaps between two updates to one player | 20 per second, fixed (original server) | 99 % at 60 per second, 0 gaps in the load test | 99.9 % at 60 per second, 0 gaps in the load test | 99.9 % at 125 per second with 18 players, 0 gaps in the load test | Server metric over each match; load test | E01, E02, E03 |
 | OKR-4 | Display delay: Median client display delay over the Internet | 81 ms | 60 ms or less | 48 ms or less | 39 ms or less | Same tool as the brief's rate tests | E01 |

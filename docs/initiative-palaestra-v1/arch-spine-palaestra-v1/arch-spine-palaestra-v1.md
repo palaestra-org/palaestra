@@ -308,11 +308,11 @@ A history entry keeps its author's name after the account is deleted.
 
 | Cause shown by the log | Load test | Real match |
 |---|---|---|
-| The server's work, its threads or its own CPU limit | FAIL | Counts against the server |
-| The machine was taken away from the server | INVALID: reported, then repeated once. A second INVALID means that this machine cannot host the test | Recorded, does not count |
-| Unknown | FAIL | Counts against the server |
+| The server's work, its threads or its own CPU limit | FAIL | Logged as a server defect to fix |
+| The machine was taken away from the server | INVALID: reported, then repeated once. A second INVALID means that this machine cannot host the test | Logged, not a server defect |
+| Unknown | FAIL | Logged as a server defect to fix |
 
-The limit means "the client has no data left". It is not a proven visible freeze (PRD question OQ-6). Shared pipeline machines pause at random, so the pipeline checks the send logic with a replaced clock and never asserts real time.
+The limit means "the client has no data left". It is not a proven visible freeze: in a real match, a server defect makes the match not clean only when someone noticed it (PRD, OKR-1). The load test accepts none. Shared pipeline machines pause at random, so the pipeline checks the send logic with a replaced clock and never asserts real time.
 
 **Coherence checks.** The load test fails on a state that the rules of the game forbid. Most of these rules are also tests of the server, where the cause is known. The list is a minimum: each epic adds its own when it is sliced, and a bug found in play adds a test when a test can detect it.
 

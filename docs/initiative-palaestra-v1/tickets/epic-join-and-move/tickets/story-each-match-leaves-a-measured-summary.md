@@ -55,8 +55,8 @@ Verify: After a 10-minute session with two real clients over the Internet, one s
 ## Notes
 
 - Decision (2026-12-22): the summary is written at match end and at a requested stop. In E01 most matches end with a stop; E03 adds the final score and reuses the same summary.
-- Decision (2026-12-23): "on time" and "gap" follow the PRD (OKR-3); the four times and the causes of a gap follow the spine (Measurements). An unknown cause counts against the server.
-- Assumption: 5 ms after the interval, the client has no data left. It is not a proven visible freeze (PRD question OQ-6). The limit follows the configured rate: about 22 ms at 60 updates per second.
-- Note: the summary also gives the longest gap, to answer OQ-6.
+- Decision (2026-12-23): "on time" and "gap" follow the PRD (OKR-3); the four times and the causes of a gap follow the spine (Measurements). An unknown cause is logged as a server defect.
+- Assumption: 5 ms after the interval, the client has no data left. It is not a proven visible freeze. The limit follows the configured rate: about 22 ms at 60 updates per second.
+- Decision (2026-12-23): the summary reports every gap, noticed or not, and the longest one. A defect that nobody noticed does not make the match not clean (PRD, OKR-1), but it is a bug to fix.
 - Assumption: a crash leaves no summary. The exit code shows it, as the spine says.
 - Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Both run after a `git clone`, with no manual setup and no game files.

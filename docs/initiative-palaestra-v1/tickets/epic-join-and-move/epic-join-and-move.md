@@ -26,7 +26,7 @@ Two friends move around Nuketown together at 60 updates per second, with less di
 
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Stories |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| OKR-1 | Clean matches: Consecutive full matches with no crash, no unexpected disconnect, no server-caused freeze, no state change without a cause and no bug that interrupts play | — | 10 | 30 | 100 | Server logs, plus the maintainer's verdict after each match | S10, S11 |
+| OKR-1 | Clean matches: Consecutive full matches with no crash, no unexpected disconnect, no bug that interrupts play, and no server-caused freeze or state change without a cause that anyone noticed | — | 10 | 30 | 100 | Server logs, plus the maintainer's verdict after each match | S10, S11 |
 | OKR-2 | Game feel: Players' verdict on movement, shooting and hits; server position corrections during normal play | — | No difference reported; under 1 correction per player per hour | No difference reported; 0 corrections | — | Maintainer's verdict; correction counter in the server logs | S4, S9, S10 |
 | OKR-3 | Rate held: Share of network frames sent on time at the configured rate, all players connected; server-caused gaps between two updates to one player | 20 per second, fixed (original server) | 99 % at 60 per second, 0 gaps in the load test | 99.9 % at 60 per second, 0 gaps in the load test | 99.9 % at 125 per second with 18 players, 0 gaps in the load test | Server metric over each match; load test | S1, S5, S10, S11 |
 | OKR-4 | Display delay: Median client display delay over the Internet | 81 ms | 60 ms or less | 48 ms or less | 39 ms or less | Same tool as the brief's rate tests | S10 |
@@ -194,7 +194,7 @@ Each story was challenged from the developer's view (size, testable criteria, ne
 - Two real clients move around Nuketown together for 10 minutes at 60 updates per second with 0 position corrections (OKR-2, `INV-1`, `INV-3`).
 - The match summary of a two-player Internet session shows at least 99 % of updates on time and a median display delay of 60 ms or less (OKR-3, OKR-4).
 - In every load run, eighteen simulated clients get 99 % of updates on time at 60 per second, with 0 server-caused gaps and no failed coherence check, within one core and 512 MB (OKR-1, OKR-3).
-- Ten sessions in a row end with no crash, no unexpected disconnect, no server-caused freeze and no state change without a cause (OKR-1).
+- Ten sessions in a row end with no crash, no unexpected disconnect, and no server-caused freeze or state change without a cause that anyone noticed (OKR-1).
 - The host sets the name, password, slots and update rate from the command line, and a wrong password is refused.
 
 ## Boundaries
@@ -229,4 +229,4 @@ Each story was challenged from the developer's view (size, testable criteria, ne
 - Decision (2026-12-23): two automated levels in E01. Unit tests cover one crate. Integration tests cover several crates together on one machine, with the simulated client over loopback and synthetic data.
 - Decision (2026-12-23): tests are self-contained (E01-REQ-60): nobody starts or configures a service by hand. A test may start its own container with Testcontainers, as the management API's integration tests do with PostgreSQL in later epics. The game server's tests have no such need in E01.
 - Assumption: E01 measures position corrections with no weapon action. Aiming slows the player, so a player who aims before E02 can be corrected.
-- Decision (2026-12-23): during a match, the server causes no freeze and no incoherence. The checks of story 11 are a minimum: a bug found in play adds a test when a test can detect it. The PRD (OKR-1, OKR-3) and the spine (Measurements) hold the full rule.
+- Decision (2026-12-23): during a match, the server causes no freeze and no incoherence. In a real match, a defect that nobody noticed does not make the match not clean, but it is logged and fixed. The load test stays strict. The checks of story 11 are a minimum: a bug found in play adds a test when a test can detect it. The PRD (OKR-1, OKR-3) and the spine (Measurements) hold the full rule.
