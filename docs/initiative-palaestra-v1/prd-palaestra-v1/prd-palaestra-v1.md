@@ -2,10 +2,10 @@
 title: "Palaestra V1"
 template: prd
 label: "Initiative PRD"
-version: 1.6.0
+version: 1.7.0
 status: final
 created: "2026-12-21"
-updated: "2026-12-22"
+updated: "2026-12-23"
 sources:
   - ../../brief-palaestra-v1/brief-palaestra-v1.md
 ---
@@ -46,10 +46,19 @@ The maintainer grades V1 alone. Each key result has three bands: **Passable** is
 
 | ID | Measure | Today | Passable | Good | Excellent | How it is measured | Epics |
 |---|---|---|---|---|---|---|---|
-| **OKR-1 — Clean matches** | Consecutive full matches with no crash, no unexpected disconnect and no bug that interrupts play | — | 10 | 30 | 100 | Server logs, plus the maintainer's verdict after each match | E01, E02, E03, E04 |
+| **OKR-1 — Clean matches** | Consecutive full matches with no crash, no unexpected disconnect, no server-caused freeze, no state change without a cause and no bug that interrupts play | — | 10 | 30 | 100 | Server logs, plus the maintainer's verdict after each match | E01, E02, E03, E04 |
 | **OKR-2 — Game feel** | Players' verdict on movement, shooting and hits; server position corrections during normal play | — | No difference reported; under 1 correction per player per hour | No difference reported; 0 corrections | — | Maintainer's verdict; correction counter in the server logs | E01, E02, E04 |
-| **OKR-3 — Rate held** | Share of network frames sent on time at the configured rate, all players connected | 20 per second, fixed (original server) | 99 % at 60 per second | 99.9 % at 60 per second | 99.9 % at 125 per second with 18 players | Server metric over each match | E01, E02, E03 |
+| **OKR-3 — Rate held** | Share of network frames sent on time at the configured rate, all players connected; server-caused gaps between two updates to one player | 20 per second, fixed (original server) | 99 % at 60 per second, 0 gaps in the load test | 99.9 % at 60 per second, 0 gaps in the load test | 99.9 % at 125 per second with 18 players, 0 gaps in the load test | Server metric over each match; load test | E01, E02, E03 |
 | **OKR-4 — Display delay** | Median client display delay over the Internet | 81 ms | 60 ms or less | 48 ms or less | 39 ms or less | Same tool as the brief's rate tests | E01 |
+
+**How OKR-1 and OKR-3 are graded.** During a match, the server causes no freeze and no incoherence. Causes outside the server do not count: a player's own connection, a failure of the host's machine, a power cut.
+
+- **On time (OKR-3)** means less than 2 ms after the planned time. A skipped update counts as late. This share measures regularity, not freezes: 1 % of late updates in a row would be a 6-second freeze in a 10-minute match.
+- **A gap (OKR-3)** is more than one interval + 5 ms between two updates to one player, about 22 ms at 60 per second. The load test accepts 0 server-caused gaps, in every band. Real matches count them per player, with 0 as the target.
+- **A gap is not a proven visible freeze.** [ASSUMPTION: past this limit the client has nothing new to display. It comes from the brief's measurements, with one player in a frozen world.] OQ-6 asks from what length players see it.
+- **A state change without a cause (OKR-1)** is, for example, a player thrown back, a weapon that changes by itself or a death that nothing explains. Each epic adds its own checks. A bug found in play adds a test when a test can detect it.
+- **Long-term goal:** at least 99 matches out of 100 without a server-caused problem. It is not a condition to ship V1, and 10 clean matches do not prove it.
+- Nobody has measured the Palaestra server yet. If the first figures show that 0 gaps cannot be held on a healthy machine, the maintainer decides. No one loosens the rule without that decision.
 
 **Objective 2 — An owner of the game hosts their own server without help.**
 
@@ -236,6 +245,7 @@ Saved for this epic:
 | **OQ-3 — Rate under real conditions** | How does the rate hold for real players at 50 to 150 ms of ping, with packet loss? | E01, measured during the alpha | Before automatic per-player rate is planned |
 | **OQ-4 — Player progression** | Should matches write XP, rank and unlocks to the Plutonium profile, and through which stats commands? | Maintainer | Before a version after V1 plans progression |
 | **OQ-5 — Display delay bands** | Do the OKR-4 bands, taken from one player in a frozen world, still hold with field data from real matches? Revise them if they cannot. | Maintainer | After the alpha |
+| **OQ-6 — Visible freeze** | From what length does a gap between two updates show as a freeze? Until then, the summary reports every server-caused gap, and the maintainer judges whether the match was clean. | Maintainer | After the first E01 load figures |
 
 **Working agreement for story slicing.** The Product Owner (Sofia), the developer (Amelia) and the architect (Winston) slice each epic into stories together, so that the stories and the build do not drift apart.
 
