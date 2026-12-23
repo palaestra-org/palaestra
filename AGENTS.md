@@ -75,10 +75,6 @@ Most directories do not exist yet. Create them only when the task needs them.
 - Do not assign yourself or the author to a pull request: reviewers come from
   `.github/CODEOWNERS`. Assignees are for issues (who works on them) and for a
   maintainer who takes charge of a contributor's pull request.
-- Always show the full commit message to the user and wait for explicit
-  approval before running `git commit`.
-- Never add a `Co-Authored-By` line, and never mention Claude, Anthropic, AI or
-  AI generation in commits, pull requests, issues or comments.
 
 ## Technical principles
 
