@@ -16,6 +16,8 @@ sources:
 
 For whoever builds or slices a V1 story. It says which test proves what, where it runs, and what stays with a person. Tickets hold the exact cases.
 
+This file is the reference. `test-strategy-palaestra-v1.html` is a shorter view to open in a browser: update both together.
+
 - [Four rules](#four-rules)
 - [Test levels](#test-levels)
 - [Pipelines](#pipelines)
