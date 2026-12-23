@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<!-- Reading view of test-strategy-palaestra-v1.md, which is the reference. Update both together. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Palaestra V1 test strategy</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1614);--ink:light-dark(#10201c,#e6efec);--soft:light-dark(#4b5f59,#a5b8b2);--line:light-dark(#cfd9d5,#2b3b37);--tint:light-dark(#eef7dc,#1a2b25);--deep:#00463c;--lime:#e6f5c8;--coral:light-dark(#c23a22,#ff8a76)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.in{max-width:1120px;margin:auto}
+.top{background:var(--deep);color:#fff}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 16px;max-width:19ch;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0 0 12px;max-width:26ch;letter-spacing:-.01em}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 14px;max-width:66ch}
+.lead{font-size:19px;color:var(--lime)}
+fieldset{border:0;padding:0;margin:28px 0 0}
+legend{padding:0;margin-bottom:10px;font-weight:600}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick label{cursor:pointer;position:relative}
+.pick input{position:absolute;opacity:0}
+.pick span{display:flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid #6f9b91;border-radius:22px}
+.pick input:checked+span{background:var(--lime);border-color:var(--lime);color:#00332c;font-weight:600}
+.pick input:focus-visible+span{outline:3px solid #ff6f59;outline-offset:2px}
+.lanes{list-style:none;margin:22px 0 14px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.lanes li{padding:16px;border-radius:8px;border:1.5px dashed #4d8176;color:#a9c9c1;min-height:112px}
+.lanes li.on{background:var(--lime);border:1.5px solid var(--lime);color:#00332c}
+.lanes b{display:block;font-size:19px;line-height:1.2}
+.lanes small{font-size:14px;line-height:1.35;display:block;margin-top:6px}
+.note{color:#cfe3dd;font-size:15px;margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th{text-align:left;border-bottom:2px solid var(--ink);padding:8px 14px 8px 0;font-size:15px}
+td{border-bottom:1px solid var(--line);padding:12px 14px 12px 0;vertical-align:top}
+td:first-child{font-weight:600}
+.tint{background:var(--tint)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:24px;margin:24px 0}
+.nums b{display:block;font-size:clamp(30px,4.4vw,46px);line-height:1;letter-spacing:-.02em;margin-bottom:8px}
+.nums span{font-size:15px;color:var(--soft);display:block}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 44px}
+.gap{margin-top:28px}
+ul.plain{margin:0;padding-left:20px;max-width:66ch}
+ul.plain li{margin-bottom:8px}
+.warn{color:var(--coral);font-weight:600}
+footer{font-size:15px;color:var(--soft)}
+footer a{color:inherit}
+@media(max-width:700px){
+.lanes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.two{grid-template-columns:minmax(0,1fr)}
+.stack thead{display:none}
+.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}
+.stack td{display:block;border:0;padding:2px 0}
+.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}
+}
+</style>
+</head>
+<body>
+<section class="band top"><div class="in">
+<h1>A pull request runs only the tests of what it touches</h1>
+<p class="lead">Every automated test runs after a plain git clone. When the game server changes, someone also has to try it in the game.</p>
+<fieldset><legend>What does the pull request change?</legend><div class="pick" id="pick"></div></fieldset>
+<ul class="lanes" id="lanes" aria-live="polite"></ul>
+<p class="note" id="why"></p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>What V1 must hold</h2>
+<div class="nums">
+<div><b>0</b><span>freeze caused by the server during a match</span></div>
+<div><b>0</b><span>incoherence during a match</span></div>
+<div><b>99 in 100</b><span>matches without a problem caused by the server. A long-term goal, not a condition to ship V1</span></div>
+</div>
+<p>A player's bad connection, a failure of the host or a power cut do not count.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Epic</th><th>What must always be true</th></tr></thead><tbody>
+<tr><td>E01 Move</td><td>The client decodes exactly what the server meant to send. Game time always moves forward by the expected step. No impossible movement, no player who appears or disappears without a cause, no weapon change, no death</td></tr>
+<tr><td>E02 Shoot</td><td>Each loss of health, death, respawn, change of weapon or ammunition has a cause</td></tr>
+<tr><td>E03 Match</td><td>Score, time, class, killcam and next match stay coherent over full matches</td></tr>
+<tr><td>E04 Cheats</td><td>Honest players are never corrected or refused</td></tr>
+</tbody></table></div>
+<p class="gap">This list is a minimum. Each epic adds its own checks, and a bug found in play adds a test whenever a test can detect it.</p>
+</div></section>
+
+<section class="band tint"><div class="in">
+<h2>Where to test hardest</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>What could sink V1</th><th>What the automated tests do</th><th>What they cannot see</th></tr></thead><tbody>
+<tr><td>The client refuses or misreads our messages</td><td data-l="Tests">Catch a break from the format we know</td><td data-l="Not seen">A wrong reading of the format</td></tr>
+<tr><td>Movement differs, so players are pulled back</td><td data-l="Tests">Catch a change to the known rules</td><td data-l="Not seen">Rules we do not know, and the real map</td></tr>
+<tr><td>The original scripts run almost correctly</td><td data-l="Tests">One small program per language rule</td><td data-l="Not seen">Everything the real scripts do</td></tr>
+<tr><td>Hits differ from the original</td><td data-l="Tests">Known rules on invented walls</td><td data-l="Not seen">The match with the original</td></tr>
+<tr><td>The server cannot hold 18 players</td><td data-l="Tests">Short load run in the pipeline</td><td data-l="Not seen">Final figures, on a dedicated machine</td></tr>
+<tr><td>Cheat checks punish honest players</td><td data-l="Tests">Each forged command has an honest twin that must pass</td><td data-l="Not seen">Corrections in real play, with 0 as the target</td></tr>
+<tr><td>A stranger controls the server from the web</td><td data-l="Tests">Check every route</td><td data-l="Not seen">Nothing</td></tr>
+<tr><td>A game file is published</td><td data-l="Tests">Refuse files by extension, content and size</td><td data-l="Not seen">A file pushed without the local command, or one the check does not recognise</td></tr>
+</tbody></table></div>
+<p class="gap"><span class="warn">The last risk cannot be closed.</span> The repository is public: when the pipeline refuses a file, it is already published. Run the local command before you push.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Test levels</h2>
+<p>A test exists only if it protects a behaviour of ours. No unit test on a repository, no mock of Prisma, no test of what a library does.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Level</th><th>What it covers</th><th>What it needs</th><th>When to write it</th></tr></thead><tbody>
+<tr><td>Unit</td><td data-l="Covers">One rule of ours: movement, message format, validation, what a component shows</td><td data-l="Needs">Nothing</td><td data-l="When">Before the code</td></tr>
+<tr><td>Integration, game server</td><td data-l="Covers">Several parts of the server, with a simulated client and synthetic data</td><td data-l="Needs">Nothing</td><td data-l="When">With the code</td></tr>
+<tr><td>Integration, API</td><td data-l="Covers">Every route, sessions, change history</td><td data-l="Needs">Testcontainers, with a real PostgreSQL</td><td data-l="When">With the code</td></tr>
+<tr><td>Integration, web</td><td data-l="Covers">Whole screens, with a fake API, their accessibility and their screenshots</td><td data-l="Needs">Nothing, except a fixed browser image for the last two</td><td data-l="When">With the code</td></tr>
+<tr><td>End to end</td><td data-l="Covers">The real product in a browser: first administrator, settings, history, HTTPS</td><td data-l="Needs">Docker Compose</td><td data-l="When">Few of them</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band tint"><div class="in">
+<h2>What only play proves</h2>
+<p><span class="warn">The price to pay:</span> our code and our tests share one reading of the format. If both are wrong together, everything is green. So someone has to play.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>To check</th><th>What a person does</th><th>What the server reports</th></tr></thead><tbody>
+<tr><td>The client understands our messages</td><td data-l="Person">Joins, and looks at what the story changed</td><td data-l="Server">Updates never acknowledged</td></tr>
+<tr><td>Movement matches the original</td><td data-l="Person">Walks, jumps and climbs</td><td data-l="Server">Position corrections, with 0 as the target</td></tr>
+<tr><td>The original scripts run</td><td data-l="Person">Plays a match</td><td data-l="Server">Missing engine functions and stopped script threads</td></tr>
+<tr><td>The map is read correctly</td><td data-l="Person">Walks along the walls</td><td data-l="Server">Spawn points with no ground or no room</td></tr>
+<tr><td>Hits match the original</td><td data-l="Person">In E02, fires the same short list of shots on both servers</td><td data-l="Server">Nothing: the person compares</td></tr>
+<tr><td>Display delay over the Internet</td><td data-l="Person">Plays a match</td><td data-l="Server">Median display delay, first checked against the tool used for the brief</td></tr>
+</tbody></table></div>
+<div class="two gap">
+<div><h3>When to play</h3><ul class="plain"><li>At the end of a story that changes how the server behaves. No fixed length.</li><li>After a Plutonium update that changes the client: one short join.</li><li>At the end of E05: kick a real player and change a setting from the web interface.</li><li>In E07: check the certificate of a host with a public IP and no domain.</li><li>From E03: evenings with friends, one log line per evening.</li></ul></div>
+<div><h3>What never happens</h3><ul class="plain"><li>Recording anyone's play.</li><li>Writing a player's name, account or position in the reports.</li><li>Connecting a simulated client to the original server.</li></ul></div>
+</div>
+<p class="gap"><b>Which matches count as clean:</b> if anyone noticed a fault caused by the server, the match does not count. Otherwise it does. A fault that only the logs show is still recorded and fixed like any bug.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Load: 18 simulated players, one command</h2>
+<p>A 30-second version runs in the pipeline and checks the logic, never the speed. The figures below come from a dedicated machine, where a person starts the run: at the end of E01, then in E03. Three runs of 10 minutes, and every one must pass.</p>
+<div class="nums">
+<div><b>22 ms</b><span>at most between two updates to a player. One longer gap caused by the server fails the run</span></div>
+<div><b>99 %</b><span>of updates on time, which means less than 2 ms late. The target is 99.9 %</span></div>
+<div><b>1 core</b><span>of processor at most, for the server</span></div>
+<div><b>512 MB</b><span>of memory at most</span></div>
+</div>
+<p><b>Why 22 ms:</b> after that, the client has nothing new to display. It is a strict limit, not a freeze that someone has seen.</p>
+<p>The run also fails if a simulated player sees something impossible, such as a weapon that changes by itself.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Cause of a longer gap</th><th>Result</th></tr></thead><tbody>
+<tr><td>Our server, its CPU limit, or unknown</td><td>The run fails</td></tr>
+<tr><td>The machine was busy elsewhere, with proof</td><td>The run is invalid and repeated once. Invalid twice: this machine cannot host the test</td></tr>
+<tr><td>Seen by the client only</td><td>Recorded, then investigated</td></tr>
+</tbody></table></div>
+<p class="gap">Corrections are only recorded here, because a simulated player does not have the map. Real play judges movement.</p>
+<p>In E03, simulated matches also run for a whole night before friends come to play.</p>
+</div></section>
+
+<section class="band tint"><div class="in">
+<h2>Still open</h2>
+<ul class="plain">
+<li><b>The 22 ms limit.</b> Nobody has measured our server yet. If zero longer gaps is out of reach on a healthy machine, the figures go to the maintainer. No one loosens the rule alone.</li>
+<li><b>The size above which a file is refused.</b> The story on the test pipeline sets it.</li>
+<li><b>Counting refused updates.</b> Seen with one player in a still world. Story 1 checks it there, story 5 checks it with players who move.</li>
+<li><b>NestJS 12 with Vitest.</b> It may need one more setting. The first API story finds out.</li>
+</ul>
+</div></section>
+
+<footer class="band"><div class="in"><p>Reading view of version 4.1.1, 2026-12-23. The reference is <a href="test-strategy-palaestra-v1.md">test-strategy-palaestra-v1.md</a>.</p></div></footer>
+
+<script>
+{
+const lanes=[["Server","Format, build, unit and integration tests"],["API","Unit tests, then routes on a real PostgreSQL"],["Web","Components and screens"],["End to end","The whole product, in a browser"]];
+const cases=[
+["Game server",[1,0,0,0],"One exception: the parts of the server that start it and talk to the API also run the end-to-end tests. Then someone tries the change in the game."],
+["API",[0,1,0,1],"The game server did not change, so its tests do not run."],
+["Web interface",[0,0,1,1],"If a screenshot changes, a maintainer approves it."],
+["Server and API contract",[1,1,0,1],"Both sides of the contract are tested."],
+["API and web contract",[0,1,1,1],"Both sides of the contract are tested."],
+["Docker",[0,0,0,1],"The real Compose files are started."],
+["Shared pnpm files",[0,1,1,1],"The API and the web interface share these files."],
+["The pipeline itself",[1,1,1,1],"Everything runs, to check that the pipeline still works."],
+["Any other file",[1,1,1,1],"Nobody planned for this path, so everything runs."],
+["Documentation",[0,0,0,0],"No test to run, except the refusal of game files, which runs on every pull request."],
+["Merge to main",[1,1,1,1],"Everything runs: two pull requests can each pass and break together. If it fails, nothing else is merged until it is repaired."]];
+const $=id=>document.getElementById(id);
+$("pick").innerHTML=cases.map((c,i)=>`<label><input type="radio" name="zone" id="zone${i}" value="${i}"${i?"":" checked"}><span>${c[0]}</span></label>`).join("");
+const show=i=>{
+$("lanes").innerHTML=lanes.map((l,j)=>`<li class="${cases[i][1][j]?"on":""}"><b>${l[0]}</b><small>${cases[i][1][j]?l[1]:"Does not run"}</small></li>`).join("");
+$("why").textContent=cases[i][2];
+};
+$("pick").addEventListener("change",e=>show(+e.target.value));
+show(0);
+}
+</script>
+</body>
+</html>
