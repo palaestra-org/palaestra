@@ -2,7 +2,7 @@
 title: "Palaestra V1 — Test Strategy"
 template: test-design-system
 label: "Test Strategy"
-version: 3.1.0
+version: 3.2.0
 status: draft
 created: "2026-12-22"
 updated: "2026-12-23"
@@ -53,18 +53,22 @@ For whoever builds or slices a V1 story. It says which test proves what, where i
 
 A pull request runs only the checks of the areas it touches. The pipeline of the game server opens E01, before any game code.
 
-| Changed files | Server | API | Web | End to end |
-|---|---|---|---|---|
-| `server/` | Yes | | | Only for `server/crates/control` |
-| `api/` | | Yes | | Yes |
-| `webapp/` | | | Yes | Yes |
-| `contracts/proto/` | Yes | Yes | | Yes |
-| `contracts/web-api/` | | Yes | Yes | Yes |
-| `docker/` | | | | Yes |
-| Documentation only | | | | |
+| Changed files | Forbidden files | Server | API | Web | End to end |
+|---|---|---|---|---|---|
+| `server/` | Yes | Yes | | | Only for `server/crates/control` |
+| `api/` | Yes | | Yes | | Yes |
+| `webapp/` | Yes | | | Yes | Yes |
+| `contracts/proto/` | Yes | Yes | Yes | | Yes |
+| `contracts/web-api/` | Yes | | Yes | Yes | Yes |
+| `docker/` | Yes | | | | Yes |
+| Root `package.json`, pnpm lock file, `pnpm-workspace.yaml` | Yes | | Yes | Yes | Yes |
+| The workflow itself | Yes | Yes | Yes | Yes | Yes |
+| Documentation only | Yes | | | | |
 
+- The refusal of forbidden file types runs on every pull request: a game file can be added anywhere.
 - Every merge to `main` runs everything, because two pull requests can each pass and break together.
 - GitHub blocks a merge while a mandatory check has not run. So one workflow always starts, finds the areas touched, and ends with a single result. Only that result is mandatory.
+- That final job runs even when an earlier job failed (`always()`). It accepts an area that was skipped because nothing touched it. It fails when an area that had to run failed or was cancelled. Without this, a failure would skip the final job, and GitHub counts a skipped job as a success.
 - **End-to-end tests** are the functional level: the real product started by Compose, driven by a browser. They are slow and break easily, so they stay few, start only when the faster checks pass, and keep a trace when they fail. An unstable one is repaired or removed, never retried until green.
 - There is no automated end-to-end test with the real game client. The simulated client is the closest: it joins, moves and leaves over the network, as an integration test of the server.
 
@@ -215,5 +219,4 @@ Nothing else until a need shows. In particular: no contract-testing service (one
 |---|---|---|
 | 2 ms and 50 ms | As reasoned in [Load](#load) | Maintainer, after the first load figures |
 | Counting refused updates through acknowledgements | Seen with one player in a still world. If a moving world breaks it, play that session at 20 updates per second | First E01 join story |
-| Pipelines per area, one mandatory result | Proposed in [Pipelines](#pipelines) | Maintainer and architect, when the API joins the pipeline |
 | Nest 12 with Vitest may need an extra transform for decorators | Not checked | First API story |
