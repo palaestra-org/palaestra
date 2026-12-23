@@ -17,3 +17,14 @@ persistent_facts = [
   "Everything written to the repository is in English: documents, tickets, specs, code, comments, commit messages and pull requests. This is the project's contribution convention.",
   "Talk with the user in the language they write in, unless their personal rules say otherwise.",
 ]
+
+# A readable page for people beside each document written for agents.
+[[rules]]
+id = "readable-page"
+match = "bmad-*"
+
+[rules.agent]
+persistent_facts = ["When you write or update a document that a person reviews (PRD, architecture, epic, strategy, report), also build a readable, self-contained HTML page beside it: same folder, same name, .html extension, in English, simple words. The Markdown stays the reference. Commit both in the same pull request, and rebuild the page after each change to the document, so that both say the same thing. Not needed for single stories, code or small edits."]
+
+[rules.workflow]
+persistent_facts = ["When you write or update a document that a person reviews (PRD, architecture, epic, strategy, report), also build a readable, self-contained HTML page beside it: same folder, same name, .html extension, in English, simple words. The Markdown stays the reference. Commit both in the same pull request, and rebuild the page after each change to the document, so that both say the same thing. Not needed for single stories, code or small edits."]

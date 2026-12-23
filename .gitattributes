@@ -2,3 +2,7 @@
 .agents/skills/** linguist-vendored
 .claude/skills/** linguist-vendored
 _bmad/** linguist-vendored
+
+# Readable pages built from the Markdown documents: GitHub folds them in pull
+# requests.
+docs/**/*.html linguist-generated
