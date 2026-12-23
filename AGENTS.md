@@ -32,9 +32,13 @@ Most directories do not exist yet. Create them only when the task needs them.
 
 ## BMad Method
 
-- BMad skills are vendored in `.claude/skills/` and pinned in
-  `skills-lock.json`. Update them with the `bmad` skill (`bmad setup`), never
-  by hand-editing skill files.
+- BMad skills are vendored in `.agents/skills/`, which Codex and OpenCode
+  read, and pinned in `skills-lock.json`. `.claude/skills/` holds one link per
+  skill for Claude Code. Update them with the `bmad` skill (`bmad setup`),
+  never by hand-editing skill files.
+- On Windows, Git may check the links out as text files. Turn on Developer
+  Mode, then run `git config core.symlinks true` and
+  `git checkout -- .claude/skills`.
 - Shared BMad settings live in `_bmad/config.toml`; team overrides in
   `_bmad/custom/*.toml`. Personal overrides go in `_bmad/custom/*.user.toml`,
   which is gitignored. Never commit a `*.user.toml` file.
@@ -75,10 +79,6 @@ Most directories do not exist yet. Create them only when the task needs them.
 - Do not assign yourself or the author to a pull request: reviewers come from
   `.github/CODEOWNERS`. Assignees are for issues (who works on them) and for a
   maintainer who takes charge of a contributor's pull request.
-- Always show the full commit message to the user and wait for explicit
-  approval before running `git commit`.
-- Never add a `Co-Authored-By` line, and never mention Claude, Anthropic, AI or
-  AI generation in commits, pull requests, issues or comments.
 
 ## Technical principles
 

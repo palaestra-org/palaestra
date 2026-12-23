@@ -1,3 +1,4 @@
 # BMad files are vendored: keep them out of the GitHub language statistics.
+.agents/skills/** linguist-vendored
 .claude/skills/** linguist-vendored
 _bmad/** linguist-vendored
