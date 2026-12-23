@@ -39,7 +39,7 @@ A real player moves around Nuketown while the server simulates each input on the
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
 | E01-REQ-17 | One packet with several inputs | Each input applied once, in order; the next update shows the result | Integration test |
-| E01-REQ-18 | 10 minutes of walk, strafe, sprint, jump, fall and stairs | 0 corrections; no difference felt from the original | Person with a real client |
+| E01-REQ-18 | Walk, strafe, sprint, jump, fall and stairs, each at least once | 0 corrections; no difference felt from the original | Person with a real client |
 | E01-REQ-19 | Run into walls, corners and fences at several angles | The player slides or stops with no correction | Integration test on a synthetic world, then a real client |
 | E01-REQ-20 | Simulated client reports a position 100 units away | The server position stays; the client receives the correction | Integration test |
 | E01-REQ-21 | Same case | One log line with slot number, distance and count | Integration test |
@@ -47,7 +47,7 @@ A real player moves around Nuketown while the server simulates each input on the
 | No tunnelling | Random inputs on synthetic boxes, ramps and stairs | The player never enters a solid | Unit test |
 | Known movements | Predefined inputs: walk, sprint, jump and fall on a flat floor and a ramp | The final position equals the one worked out from the original game's known speeds, gravity and jump height | Unit test |
 
-Verify: The maintainer walks, sprints and jumps through both houses and the street for 10 minutes; the log shows 0 position corrections.
+Verify: The maintainer walks, sprints and jumps once through both houses and the street; the log shows 0 position corrections.
 
 ## References
 

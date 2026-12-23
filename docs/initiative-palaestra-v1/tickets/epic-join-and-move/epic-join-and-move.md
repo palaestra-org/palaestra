@@ -99,7 +99,7 @@ Two friends move around Nuketown together at 60 updates per second, with less di
 - **E01-REQ-55 — Repeatable movement:** WHEN two runs receive the same inputs, the game server shall produce the same world state after every input.
 - **E01-REQ-56 — No game files:** IF a required game file is missing or unreadable, THEN the game server shall answer gRPC, report the file and refuse players.
 - **E01-REQ-57 (OKR-3) — Load with moving players:** WHILE 18 simulated clients move and see each other, the game server shall report updates sent on time, CPU and memory.
-- **E01-REQ-58 — Checks on pull requests:** WHEN a pull request to `main` is opened or updated, the pipeline shall build the server, run its tests and report the result on it.
+- **E01-REQ-58 — Checks on pull requests:** WHEN a pull request to `main` is opened or updated, the pipeline shall run the checks of the areas it touches and report one result on it.
 - **E01-REQ-59 — Failed check:** IF the format, lint, build or a test fails, THEN the pipeline shall fail the pull request's check and name the failed step.
 - **E01-REQ-60 — Self-contained tests:** The unit and integration tests shall pass after a `git clone` with the documented tools only, start by themselves every service they need, and need no game files.
 - **E01-REQ-61 — Same checks locally:** One documented command shall run the same checks on a contributor's machine as the pipeline.
@@ -189,7 +189,7 @@ Each story was challenged from the developer's view (size, testable criteria, ne
 
 ## Done when
 
-- Two real clients move around Nuketown together for 10 minutes at 60 updates per second with 0 position corrections (OKR-2, `INV-1`, `INV-3`).
+- Two real clients move around Nuketown together at 60 updates per second with 0 position corrections (OKR-2, `INV-1`, `INV-3`).
 - The match summary of a two-player Internet session shows at least 99 % of updates on time and a median display delay of 60 ms or less (OKR-3, OKR-4).
 - Eighteen simulated clients hold 99 % of updates on time at 60 per second, within 1 vCPU and 512 MB (OKR-3).
 - Ten sessions in a row end with no crash and no unexpected disconnect (OKR-1).

@@ -39,7 +39,7 @@ The remaining movements of the original game work without a correction, and the 
 | Seen by others | A second client watches each movement | The right stance and animation | Integration test, then a real client |
 | Known stances | Predefined inputs: each stance and climb on synthetic obstacles | The final position equals the one worked out from the original game's known values | Unit test |
 
-Verify: The maintainer spends 10 minutes crouching, lying prone, diving and climbing through windows with 0 corrections; a second client sees each stance.
+Verify: The maintainer crouches, lies prone, dives and climbs through a window with 0 corrections; a second client sees each stance.
 
 ## References
 

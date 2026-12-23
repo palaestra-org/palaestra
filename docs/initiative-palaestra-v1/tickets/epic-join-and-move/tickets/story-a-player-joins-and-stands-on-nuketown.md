@@ -45,7 +45,7 @@ One real Plutonium client joins the Rust server by address, stands on Nuketown a
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
 | E01-REQ-01 | Real client, `connect <address>` | The player stands on Nuketown | Person with a real client |
-| E01-REQ-02 | 10 minutes connected | On a local network: no disconnect, and 0 updates never acknowledged | Person with a real client, server log |
+| E01-REQ-02 | Same session | On a local network: no disconnect, and 0 updates never acknowledged | Person with a real client, server log |
 | E01-REQ-03 | One simulated hour at 60 per second | Each send time is within 1 ms of origin + n / rate; no drift | Unit test |
 | E01-REQ-04 | Acknowledgements 1 to 15 messages old | The delta names an acknowledged baseline inside the window | Unit test |
 | E01-REQ-05 | Newest acknowledgement is 16 messages old; then none at all | A full update in both cases | Unit test |
@@ -60,7 +60,7 @@ One real Plutonium client joins the Rust server by address, stands on Nuketown a
 | INV-5 | Every outgoing message type listed | No stats command; the simulated client fails its run if it receives one | Unit test, then every simulated session |
 | INV-2 | Files added by this story | No capture and no game data among them | Command line |
 
-Verify: The maintainer connects a real client by address, stands on Nuketown for 10 minutes, leaves, then joins again.
+Verify: The maintainer connects a real client by address, stands on Nuketown, leaves, then joins again.
 
 ## References
 

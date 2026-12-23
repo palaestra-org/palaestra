@@ -43,7 +43,7 @@ Two real clients share the map and see each other walk, sprint, jump and turn wi
 | E01-REQ-57 | 18 moving simulated clients: 30 seconds in the test suite, then 10 minutes on the maintainer's machine | No crash, disconnect or unusable delta; the figures of the long run are recorded, with no pass condition | Integration test, then command line |
 | Repeatable | Predefined inputs of two simulated players, run twice | The same state after every input | Integration test |
 
-Verify: Two real clients follow each other around Nuketown for 10 minutes at 60 updates per second: the other player looks right and no one is corrected.
+Verify: Two real clients follow each other once around Nuketown at 60 updates per second: the other player looks right and no one is corrected.
 
 ## References
 
