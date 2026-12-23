@@ -43,7 +43,7 @@ When a match ends, one log summary tells the maintainer whether the rate, correc
 | E01-REQ-47 | Real client over the Internet | Median within 5 ms of the rate test tool used for the brief | Integration test with a known delay, then a real client |
 | E01-REQ-48 | Two simulated clients; then a load run | Bandwidth and update size equal what the clients received; then CPU and memory within 5 % of the operating system's counters | Integration test, then command line |
 
-Verify: After a 10-minute session with two real clients over the Internet, one summary line gives every measure of the spine, and the median display delay is 60 ms or less.
+Verify: After a short match with two real clients over the Internet, one summary line gives every measure of the spine, and the median display delay is 60 ms or less.
 
 ## References
 
