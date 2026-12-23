@@ -69,5 +69,5 @@ Verify: On a server with no settings file, the maintainer sets everything from t
 - Assumption: the accepted update rates are 20 to 125 per second. The PRD names 60 as the default and 125 as the stretch, but no limits.
 - Assumption: the server refuses an empty password, because AD-5 rules out an open server without a password.
 - Decision (2026-12-22): the contract carries a history entry identifier and an account name for each change. The command-line client sends the name `command-line` and no identifier; the change appears in the logs only (AD-6).
-- Decision (2026-12-22): test first. Each unit and integration check above exists as a failing test before the code that makes it pass. Neither needs a container, an external service or game files.
+- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.
 - Decision (2026-12-22): this story creates the gRPC contract, so it also adds the contract's lint and breaking-change check to the pipeline of story 12.

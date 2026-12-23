@@ -53,4 +53,4 @@ Verify: The map check command finds ground and standing room under every free-fo
 - Assumption: the map data can only be reached by reading the entries stored before it in the same file. This makes the story larger than story 2; check it first.
 - Decision (2026-12-22): the check command prints results only. It never exports the map, so AD-12 holds for tools too.
 - Check beyond the criteria (high risk): in story 4, the maintainer walks along every wall of one house; a hole or an invisible wall reopens this story.
-- Decision (2026-12-22): test first. Each unit and integration check above exists as a failing test before the code that makes it pass. Neither needs a container, an external service or game files.
+- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.

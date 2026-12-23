@@ -59,4 +59,4 @@ Verify: With a real installation mounted read-only, the startup log gives the nu
 - Decision (2026-12-22): logs and test output give counts, never the text of a script.
 - Decision (2026-12-22): once the server needs game files, the join tests of story 1 receive a synthetic world from the test helpers. The released server has no option for it.
 - Check beyond the criteria (high risk): compare the list of scripts with a second installation, in another language if one is available.
-- Decision (2026-12-22): test first. Each unit and integration check above exists as a failing test before the code that makes it pass. Neither needs a container, an external service or game files.
+- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.

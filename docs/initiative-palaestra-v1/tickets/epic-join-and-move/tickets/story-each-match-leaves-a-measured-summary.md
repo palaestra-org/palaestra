@@ -55,4 +55,4 @@ Verify: After a 10-minute session with two real clients over the Internet, one s
 - Decision (2026-12-22): the summary is written at match end and at a requested stop. In E01 most matches end with a stop; E03 adds the final score and reuses the same summary.
 - Assumption: an update is on time when it leaves less than 2 ms after its planned time. The PRD does not define `on time`; the test strategy proposes the same value.
 - Assumption: a crash leaves no summary. The exit code shows it, as the spine says.
-- Decision (2026-12-22): test first. Each unit and integration check above exists as a failing test before the code that makes it pass. Neither needs a container, an external service or game files.
+- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.

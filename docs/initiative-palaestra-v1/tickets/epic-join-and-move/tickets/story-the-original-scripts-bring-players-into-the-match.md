@@ -55,4 +55,4 @@ Verify: Two real clients join, pick a class, see the countdown and spawn at diff
 - Decision (2026-12-22): the class choice only has to let the player spawn. Perks, equipment and the start threshold setting belong to E03.
 - Assumption: a client that joins alone may move while the scripts wait for a second player, as in the original.
 - Check beyond the criteria (high risk): ten joins in a row, some during the countdown, with no stuck player.
-- Decision (2026-12-22): test first. Each unit and integration check above exists as a failing test before the code that makes it pass. Neither needs a container, an external service or game files.
+- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.

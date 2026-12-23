@@ -77,4 +77,4 @@ Verify: The maintainer connects a real client by address, stands on Nuketown for
 - Assumption: 30 seconds of silence means a lost client.
 - Open question: which parts of the opening state does the client require? Settle this first, in this story; it is the largest unknown of the epic. If a part comes only from the game files, add story 2 to `after`.
 - Check beyond the criteria (high risk): repeat the join with a second Plutonium account, because the opening state can depend on the account.
-- Decision (2026-12-22): test first. Each unit and integration check above exists as a failing test before the code that makes it pass. Neither needs a container, an external service or game files.
+- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.
