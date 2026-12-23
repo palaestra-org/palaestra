@@ -56,4 +56,4 @@ Verify: Two real clients follow each other around Nuketown for 10 minutes at 60 
 - Decision (2026-12-22): the load measurement of story 1 runs again here, because updates now carry other players. Figures close to the limits go to the architect before story 7.
 - Assumption: the animation that others see follows rules stored in the game files, which the reader of story 2 can open. The builder checks this first.
 - Check beyond the criteria (high risk): one of the two clients joins over the Internet.
-- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.
+- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Both run after a `git clone`, with no manual setup and no game files.

@@ -53,4 +53,4 @@ Verify: On a server with its real game files, the startup log reports Nuketown's
 - Assumption: the map data can only be reached by reading the entries stored before it in the same file. This makes the story larger than story 2; check it first.
 - Decision (2026-12-23): no map check command. The startup log gives the same answer to every host, with nothing to set up. It holds counts, never map data.
 - Check beyond the criteria (high risk): in story 4, the maintainer walks along every wall of one house; a hole or an invisible wall reopens this story.
-- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.
+- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Both run after a `git clone`, with no manual setup and no game files.

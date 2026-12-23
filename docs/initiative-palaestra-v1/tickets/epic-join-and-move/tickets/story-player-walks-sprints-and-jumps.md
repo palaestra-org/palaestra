@@ -61,4 +61,4 @@ Verify: The maintainer walks, sprints and jumps through both houses and the stre
 - Assumption: a position counts as corrected when an update overrides the client's own prediction. The builder states in the plan the smallest difference that triggers it.
 - Assumption: speeds match a player who carries the Ballista and does not use it; see the epic's note on weapon actions.
 - Check beyond the criteria (high risk): repeat the session at 20 and 125 updates per second; the result must not change with the rate.
-- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.
+- Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Both run after a `git clone`, with no manual setup and no game files.
