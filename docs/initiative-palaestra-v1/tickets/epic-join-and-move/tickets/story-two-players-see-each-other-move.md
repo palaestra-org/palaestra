@@ -41,7 +41,7 @@ Two real clients share the map and see each other walk, sprint, jump and turn wi
 | E01-REQ-24 | A runs into B | Both stop; 0 corrections | Integration test on a synthetic world, then real clients |
 | Baseline | B loses 10 % of its packets | B still sees A move; no delta outside the window | Integration test |
 | E01-REQ-57 | 18 moving simulated clients: 30 seconds in the test suite, then 10 minutes on the maintainer's machine | No crash, disconnect or unusable delta; the figures of the long run are recorded, with no pass condition | Integration test, then command line |
-| Replay | A recorded two-player session replayed twice | The same state after every input | Integration test |
+| Repeatable | Predefined inputs of two simulated players, run twice | The same state after every input | Integration test |
 
 Verify: Two real clients follow each other around Nuketown for 10 minutes at 60 updates per second: the other player looks right and no one is corrected.
 

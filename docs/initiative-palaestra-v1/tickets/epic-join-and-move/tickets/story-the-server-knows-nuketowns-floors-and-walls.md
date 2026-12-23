@@ -17,13 +17,13 @@ risk: high
 
 ## Description
 
-The server reads the map's collision from the game files, and a command shows where a line or a standing player meets the map.
+The server reads the map's collision from the game files, finds where a line or a standing player meets the map, and reports bad spawn points at startup.
 
 ## Requirements
 
 - **E01-REQ-14 — Map collision:** WHEN the game server starts, the game server shall read Nuketown's collision from the mounted game files.
-- **E01-REQ-15 — First contact:** WHEN a person gives the map check command two points, the command shall print the first solid contact between them.
-- **E01-REQ-16 — Ground under spawns:** The map check command shall report walkable ground, with room to stand, for each free-for-all spawn point.
+- **E01-REQ-15 — First contact:** WHEN the simulation checks a line between two points, the game server shall find the first solid contact and its surface direction.
+- **E01-REQ-16 — Ground under spawns:** WHEN the map is read, the game server shall log the number of free-for-all spawn points without walkable ground or room to stand.
 
 ## Invariants & Boundaries
 
@@ -35,13 +35,13 @@ The server reads the map's collision from the game files, and a command shows wh
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E01-REQ-14 | Real installation | Startup log gives the count of collision shapes; it is not zero | Functional test with game files |
-| E01-REQ-15 | Two points across a house wall; two points in open air | First contact with position and surface direction; then `no contact` | Functional test with game files |
-| E01-REQ-16 | All free-for-all spawn points | Each one reports ground below and room to stand | Functional test with game files |
+| E01-REQ-14 | Synthetic collision file; then a server with its real game files | The startup log gives the exact count of shapes; then a count above zero | Integration test, then the startup log of a normal server |
+| E01-REQ-15 | Two points across a synthetic wall; two points in open air | First contact with position and surface direction, equal to hand-computed values; then no contact | Unit test |
+| E01-REQ-16 | One synthetic spawn point over a hole and one under a low ceiling; then a server with its real game files | Both are counted; then a count of 0 | Unit test, then the startup log of a normal server |
 | Shapes | Synthetic box, slope, step and corner | Contact points match hand-computed values | Unit test |
 | Reader | A small collision file written by the test helpers; then a damaged one | The shapes that were written; then an error, never a crash | Unit test |
 
-Verify: The map check command finds ground and standing room under every free-for-all spawn point, and stops a line at a known wall.
+Verify: On a server with its real game files, the startup log reports Nuketown's collision and 0 spawn points without ground or room to stand.
 
 ## References
 
@@ -51,6 +51,6 @@ Verify: The map check command finds ground and standing room under every free-fo
 ## Notes
 
 - Assumption: the map data can only be reached by reading the entries stored before it in the same file. This makes the story larger than story 2; check it first.
-- Decision (2026-12-22): the check command prints results only. It never exports the map, so AD-12 holds for tools too.
+- Decision (2026-12-23): no map check command. The startup log gives the same answer to every host, with nothing to set up. It holds counts, never map data.
 - Check beyond the criteria (high risk): in story 4, the maintainer walks along every wall of one house; a hole or an invisible wall reopens this story.
 - Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Neither needs a container or game files.

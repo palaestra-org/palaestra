@@ -36,9 +36,9 @@ The server opens the host's mounted game files and finds every script and map ob
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E01-REQ-10 | Real installation, read-only mount | Every script that free-for-all and Nuketown import is found; the object list holds free-for-all spawn points | Functional test with game files |
-| E01-REQ-11 | Same start | One log line with the three counts; the undecoded count is 0 | Functional test with game files |
-| E01-REQ-12 | Container with a read-only root file system | The server starts and works; no new file in any volume | Functional test with game files |
+| E01-REQ-10 | Synthetic game files; then a server with its real game files | Every script they import and the object list are found; then no script is missing and spawn points are listed | Integration test, then the startup log of a normal server |
+| E01-REQ-11 | Synthetic files with one function that cannot be decoded; then a server with its real game files | One log line with the exact counts; then an undecoded count of 0 | Integration test, then the startup log of a normal server |
+| E01-REQ-12 | Server started with synthetic files in an empty temporary folder | No file exists afterwards except the settings file | Integration test |
 | E01-REQ-13 | One file absent; one file cut in half | The server keeps running; the error names the file | Integration test with synthetic files |
 | Reader | A small game file written by the test helpers, with two scripts and one object list | Both scripts and the object list are found | Unit test |
 | Damaged data | Random bytes given to the readers | An error, never a crash | Unit test |

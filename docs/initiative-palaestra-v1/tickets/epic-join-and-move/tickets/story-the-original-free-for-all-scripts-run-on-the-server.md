@@ -37,13 +37,12 @@ The interpreter runs the original scripts from match start until they wait for p
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E01-REQ-25 | Real installation, no player | The scripts reach the point where they wait for players | Functional test with game files |
+| E01-REQ-25 | Server with its real game files, no player | The scripts wait for players; 0 stopped threads; the missing engine functions are listed | Startup log of a normal server |
 | E01-REQ-26 | 60 seconds at 20, 60 and 125 updates per second | 1,200 script frames each time | Unit test |
 | E01-REQ-27 | A script calls an unknown engine function twice | One log line; the script continues | Unit test |
 | E01-REQ-28 | A thread that divides by zero; a thread that never waits | Each thread stopped and named; the others continue | Unit test |
-| E01-REQ-29 | Two runs with the same seed | Identical script state after 60 seconds | Unit test on small programs, then functional test with game files |
+| E01-REQ-29 | Two runs with the same seed | Identical script state after 60 seconds | Unit test on small programs |
 | Language | Small programs written for the tests: each instruction, arrays, strings, waits, notifications, thread end | Expected result for each program | Unit test |
-| Original functions | Original utility functions | Expected results; the report gives counts only | Functional test with game files |
 
 Verify: At startup the log shows the free-for-all scripts waiting for players, 0 stopped threads, and the list of missing engine functions.
 

@@ -41,7 +41,6 @@ A player who joins sees the class menu, picks a class, waits through the countdo
 | E01-REQ-32 | Movement keys held during the countdown | The player stays in place; 0 corrections | Integration test with a small test script, then real clients |
 | E01-REQ-33 | Moving map object watched at 60 updates per second | Its position matches the time of each update | Integration test |
 | Leave | A player leaves during the countdown | The scripts drop the player; the match continues for the other | Integration test with a small test script |
-| Replay | A recorded join, countdown and spawn replayed twice | The same state after every script frame | Functional test with game files |
 
 Verify: Two real clients join, pick a class, see the countdown and spawn at different free-for-all spawn points, then move with 0 corrections.
 
