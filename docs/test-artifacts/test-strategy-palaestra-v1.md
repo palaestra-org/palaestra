@@ -2,7 +2,7 @@
 title: "Palaestra V1 — Test Strategy"
 template: test-design-system
 label: "Test Strategy"
-version: 3.0.0
+version: 3.1.0
 status: draft
 created: "2026-12-22"
 updated: "2026-12-23"
@@ -18,6 +18,7 @@ For whoever builds or slices a V1 story. It says which test proves what, where i
 
 - [Four rules](#four-rules)
 - [Test levels](#test-levels)
+- [Pipelines](#pipelines)
 - [When to write the test](#when-to-write-the-test)
 - [Game server](#game-server)
 - [Management API, web interface and contracts](#management-api-web-interface-and-contracts)
@@ -45,8 +46,27 @@ For whoever builds or slices a V1 story. It says which test proves what, where i
 | **Functional** | The whole product: web interface, API, PostgreSQL and the real game server, started without game files (AD-12) | The Compose files |
 | **Play** | The real client on a normal server with its game files | A person |
 
-- Everything except play runs on each pull request that touches its area. One documented command per area runs the same checks locally. The pipeline opens E01, before any game code.
+- One documented command per area runs the same checks locally as in the pipeline.
 - Shared machines have uneven speed, so no pipeline test asserts real time. Code reads time from a clock that tests replace.
+
+## Pipelines
+
+A pull request runs only the checks of the areas it touches. The pipeline of the game server opens E01, before any game code.
+
+| Changed files | Server | API | Web | End to end |
+|---|---|---|---|---|
+| `server/` | Yes | | | Only for `server/crates/control` |
+| `api/` | | Yes | | Yes |
+| `webapp/` | | | Yes | Yes |
+| `contracts/proto/` | Yes | Yes | | Yes |
+| `contracts/web-api/` | | Yes | Yes | Yes |
+| `docker/` | | | | Yes |
+| Documentation only | | | | |
+
+- Every merge to `main` runs everything, because two pull requests can each pass and break together.
+- GitHub blocks a merge while a mandatory check has not run. So one workflow always starts, finds the areas touched, and ends with a single result. Only that result is mandatory.
+- **End-to-end tests** are the functional level: the real product started by Compose, driven by a browser. They are slow and break easily, so they stay few, start only when the faster checks pass, and keep a trace when they fail. An unstable one is repaired or removed, never retried until green.
+- There is no automated end-to-end test with the real game client. The simulated client is the closest: it joins, moves and leaves over the network, as an integration test of the server.
 
 ## When to write the test
 
@@ -146,8 +166,8 @@ No automated test covers these. A mistake here stays invisible until someone pla
 
 | When | What |
 |---|---|
-| End of each story that changes what the server sends, accepts or simulates | A 10-minute session on a local network, with two clients when players see each other |
-| A change to movement, messages, scripts or map reading outside such a story | The same session before the next release |
+| End of each story that changes what the server sends, accepts or simulates | Try what the story changed, on a local network, with two clients when players see each other. No fixed length |
+| A change to movement, messages, scripts or map reading outside such a story | The same, before the next release |
 | A Plutonium update that changes the client | One short join |
 | From E03 | Evenings with friends |
 
@@ -195,4 +215,5 @@ Nothing else until a need shows. In particular: no contract-testing service (one
 |---|---|---|
 | 2 ms and 50 ms | As reasoned in [Load](#load) | Maintainer, after the first load figures |
 | Counting refused updates through acknowledgements | Seen with one player in a still world. If a moving world breaks it, play that session at 20 updates per second | First E01 join story |
+| Pipelines per area, one mandatory result | Proposed in [Pipelines](#pipelines) | Maintainer and architect, when the API joins the pipeline |
 | Nest 12 with Vitest may need an extra transform for decorators | Not checked | First API story |
