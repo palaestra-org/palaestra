@@ -30,7 +30,7 @@ Each pull request to `main` builds the server, runs its tests and shows the resu
 
 - Binding invariants: `INV-2` (no game assets shipped)
 - Binding architecture decisions: `AD-10` (crate boundaries)
-- Must not change: The CodeQL analysis that already runs on pull requests.
+- Must not change: The CodeQL settings of the repository.
 
 ## Verification
 
@@ -67,3 +67,4 @@ Verify: A pull request with a failing test on purpose shows a red check and cann
 - Assumption: the pipeline runs on GitHub Actions, on GitHub's own machines, which are free for a public repository. Actions are pinned by commit, with read-only rights.
 - Assumption: a run that takes more than 10 minutes slows down test-first work. Past that limit, open a ticket.
 - The maintainer makes the check mandatory in the settings of `main`; the pull request cannot do it.
+- Observed (2026-12-23): CodeQL does not run on pull requests now. Its default setup is on, but its list of languages is empty, and its last run on a pull request dates from 2026-12-22.
