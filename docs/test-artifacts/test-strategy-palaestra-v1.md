@@ -2,7 +2,7 @@
 title: "Palaestra V1 — Test Strategy"
 template: test-design-system
 label: "Test Strategy"
-version: 4.1.0
+version: 4.1.1
 status: draft
 created: "2026-12-22"
 updated: "2026-12-23"
@@ -208,7 +208,7 @@ The server is pinned to one processor core, and the clients run on others. Runs 
 
 **Fail or invalid.** The table of causes in the [spine](../initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md) decides. A gap from the server's work, its threads, its CPU limit or an unknown cause fails the run. A machine proven to have been taken away makes the run invalid: report it and repeat it once. Invalid twice means that this machine cannot host the test.
 
-**Why both measures.** A share hides freezes: a 6-second freeze in a 10-minute match still scores 99 % on time. After a gap, the client has no new data to display. That is a strict limit, not a freeze that someone has seen: PRD question OQ-6 asks from what length players notice.
+**Why both measures.** A share hides freezes: a 6-second freeze in a 10-minute match still scores 99 % on time. After a gap, the client has no new data to display. That is a strict limit, not a freeze that someone has seen.
 
 Nobody has measured our server yet. If 0 gaps proves out of reach on a healthy machine, the maintainer decides from the figures. No one loosens the rule alone.
 
@@ -247,6 +247,8 @@ No automated test covers these. A mistake here stays invisible until someone pla
 | E07 | A host with a public IP and no domain gets a valid certificate (AD-13). A person checks it, because it needs a public machine |
 | From E03 | Evenings with friends |
 
+**Which matches count for OKR-1.** If anyone, the maintainer included, noticed a fault caused by the server, the match does not count; otherwise it does. A fault that only the logs show is still recorded and fixed like any bug. The load test stays strict: 0 gaps.
+
 **Evenings** settle OKR-1 and OKR-2. The maintainer writes one line per evening in `docs/test-artifacts/play-log.md`: date, build, matches, clean streak, and what players said, without names. The question to players is open, "did anything feel different from the original?", because "was it fine?" gets a yes.
 
 A bug found in play becomes a failing test before its fix, whenever synthetic data can show it. This is how the automated suite learns from the real game.
@@ -271,7 +273,6 @@ Nothing else until a need shows. In particular: no contract-testing service (one
 | Point | Current choice | Settled by |
 |---|---|---|
 | Can the server hold 0 gaps? | Not measured yet | Maintainer, after the first E01 load figures |
-| From what length players notice a gap, and whether a tiny gap or correction that nobody noticed makes a real match not clean | Open: PRD question OQ-6 | Maintainer |
 | Size above which the forbidden files check refuses a file | None yet | Story on the test pipeline |
 | Counting refused updates through acknowledgements, still world | Seen with one player | E01 story 1 (a player joins) |
 | The same count in a moving world | Not seen. If it fails, play that session at 20 updates per second | E01 story 5 (two players see each other move) |
