@@ -351,6 +351,8 @@ The limit means "the client has no data left". It is not a proven visible freeze
 | Compose mechanism that switches to external-proxy mode | E07 | E07 design |
 | Database backup and upgrade procedure | E07 | Before the hosting documentation |
 | shadcn/ui style, base colour, radius and fonts. Style and base colour cannot change after setup | UX designer | Before the shadcn/ui setup |
+| Test strategy | Test architect | Before the first E01 story |
+| CI, including a check for breaking contract changes | Maintainer | When the maintainer asks |
 | Automatic rate per player, at high update rates and high ping | After V1 | PRD question OQ-3 answered |
 
 ## Open questions
