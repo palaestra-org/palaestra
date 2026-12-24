@@ -37,7 +37,7 @@ The remaining movements of the original game work without a correction, and the 
 | E01-REQ-42 | Crouch, prone, dive, climb through windows and over fences, ladder if the map has one | 0 corrections; no difference felt from the original | Integration test on a synthetic world, then a real client |
 | E01-REQ-43 | Stand up under a low obstacle | The player stays low until there is room; 0 corrections | Integration test on a synthetic world, then a real client |
 | Seen by others | A second client watches each movement | The right stance and animation | Integration test, then a real client |
-| Known stances | Predefined inputs: each stance and climb on synthetic obstacles | The final position equals the one worked out from the original game's known values | Unit test |
+| Known stances | Predefined inputs: each stance and climb on synthetic obstacles | The final position equals the one worked out from the values measured in the game | Unit test |
 
 Verify: The maintainer crouches, lies prone, dives and climbs through a window with 0 corrections; a second client sees each stance.
 

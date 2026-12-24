@@ -52,7 +52,7 @@ Verify: With a real installation mounted read-only, the startup log gives the nu
 
 ## Notes
 
-- Assumption: the server gets the decryption key from the host's own installation, and the repository holds no key. If this proves impossible, stop and ask the maintainer.
+- Blocked (2026-12-24): decrypting game files waits for a legal review. The repository holds no key and no decryption code. Option to study: the host exports the files with a separate tool, and the server reads the exported files. That option changes AD-12, so it needs a maintainer decision.
 - Decision (2026-12-22): the map's object list is read here, not in story 3, because the scripts look for spawn points as soon as they start. Story 6 can then start without story 3.
 - Assumption: the object list can be read without decoding the collision. If not, it moves to story 3, and story 6 adds 3 to its `after`.
 - Decision (2026-12-22): a bad game file does not stop the server (AD-12). Story 8 adds the answer over gRPC and the refusal of players.
