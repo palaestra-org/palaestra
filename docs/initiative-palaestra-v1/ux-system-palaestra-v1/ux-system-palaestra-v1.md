@@ -48,6 +48,8 @@ The maintainer validated an interactive mockup of every V1 screen on 2026-12-24.
 
 ## Visual identity and tokens
 
+The design system is called **Dromos**, after the running track of a palaestra.
+
 A folded hexagon of silver and orange metal, taken from the logo. Black, steel and one orange. One font, Archivo, condensed for titles and numbers. Square corners, thin lines, no cards. Details: [Colors](DESIGN.md#colors), [Typography](DESIGN.md#typography), [Shapes](DESIGN.md#shapes).
 
 ## Information architecture
@@ -90,5 +92,4 @@ None of these blocks the setup of the web interface.
 | "Show" and "Copy password" need the API to send the server password to every signed-in account. Is that accepted? | Maintainer, with the architect | E05 screens |
 | Are the [starting values](EXPERIENCE.md#settings) of the settings right, and which limits does the client impose? | Maintainer, in the game | E05 settings stories |
 | Can a member change their own password? V1 scope does not say. Today the only way is to delete the account and add it again | Product manager | E06 design |
-| Does the design system get a name of its own? "Dromos", the running track of a palaestra, is a proposal | Maintainer | No deadline |
 | Where do the logo files go in the repository? | Maintainer | First web interface story |

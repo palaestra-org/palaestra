@@ -1,6 +1,6 @@
 ---
-name: Palaestra
-description: Visual identity of the Palaestra V1 web interface. shadcn/ui (Vega, on Base UI) gives behaviour and structure; this file replaces its look.
+name: Dromos
+description: Dromos, the design system of the Palaestra V1 web interface. shadcn/ui (Vega, on Base UI) gives behaviour and structure; this file replaces its look.
 status: final
 created: "2026-12-24"
 updated: "2026-12-24"
@@ -188,9 +188,9 @@ components:
     backgroundColor: '{colors.selected}'
 ---
 
-# Palaestra — visual identity
+# Dromos — the Palaestra design system
 
-How the web interface looks. [EXPERIENCE.md](EXPERIENCE.md) says how it behaves. A token such as `{colors.ground}` means its light value in the light theme, and its `-dark` value in the dark theme when one exists.
+Dromos is the running track of a palaestra: the score bars run along it to the finish line. This file says how the web interface looks. [EXPERIENCE.md](EXPERIENCE.md) says how it behaves. A token such as `{colors.ground}` means its light value in the light theme, and its `-dark` value in the dark theme when one exists.
 
 ## Brand & Style
 
