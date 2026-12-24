@@ -2,10 +2,10 @@
 title: "Palaestra V1 — Architecture Spine"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.2.0
+version: 1.3.0
 status: final
 created: "2026-12-21"
-updated: "2026-12-23"
+updated: "2026-12-24"
 sources:
   - ../prd-palaestra-v1/prd-palaestra-v1.md
   - ../../brief-palaestra-v1/brief-palaestra-v1.md
@@ -57,7 +57,7 @@ Nouns come from the PRD's [Shared nouns and seams](../prd-palaestra-v1/prd-palae
 | Saved note (E05) | Effect on other epics |
 |---|---|
 | The server checks the password only at join | The password applies to new joins at once. It is not a next-match setting (AD-5) |
-| Kick needs the player list in the web interface | The gRPC contract carries the list of connected players from the game server to the management API (AD-2) |
+| The live match shows players, scores and time, and kick needs the player list | The gRPC contract carries the connected players, their scores and the match time from the game server to the management API (AD-2). How often is an E05 decision |
 
 ## Design paradigm and boundaries
 
@@ -251,7 +251,7 @@ Versions checked on 2026-12-22 against npm, crates.io, nodejs.org and endoflife.
 | Vite | 8.4 | Web interface build |
 | TanStack Query | 5.108 | API data |
 | TanStack Router | 1.171 | File-based routes |
-| shadcn/ui, Tailwind CSS | 4.24, 4.3 | Components copied into the repository, on Base UI, with CSS variables |
+| shadcn/ui, Tailwind CSS | 4.24, 4.3 | Components copied into the repository, on Base UI, with CSS variables. Style Vega, base colour `zinc` ([design](../ux-system-palaestra-v1/DESIGN.md#colors)) |
 | Base UI | 1.10 | The shadcn/ui default. Do not mix with Radix components |
 | Lucide | 1.95 | The only icon library |
 | react-i18next | 18.0 | Interface text |
@@ -357,7 +357,6 @@ The limit means "the client has no data left". It is not a proven visible freeze
 | Session library, session limits, sign-in attempt limits | E06 | E06 design |
 | Compose mechanism that switches to external-proxy mode | E07 | E07 design |
 | Database backup and upgrade procedure | E07 | Before the hosting documentation |
-| shadcn/ui style, base colour, radius and fonts. Style and base colour cannot change after setup | UX designer | Before the shadcn/ui setup |
 | Test strategy | Test architect | Before the first E01 story |
 | CI, including a check for breaking contract changes | Maintainer | When the maintainer asks |
 | Automatic rate per player, at high update rates and high ping | After V1 | PRD question OQ-3 answered |
