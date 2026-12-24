@@ -107,7 +107,7 @@ Plain words, short sentences, sentence case. The interface says what is happenin
 | Health regeneration | None, Slow, Normal, Fast | Normal | [ASSUMPTION], same source |
 | Server name | Not empty | None | E01-REQ-35 refuses an empty name. Longest name: not known |
 | Password | 1 to 32 characters, without `\`, `"` or `;` | None | [ASSUMPTION]: limits not checked in a real client |
-| Player slots | 2 to 18 | 18 | 18: PRD. Lowest value: [ASSUMPTION] |
+| Player slots | 1 to 18 | 18 | 18: PRD. 1: maintainer, same as the game server (E01-REQ-40) |
 | Update rate | 20, 40, 60, 100, 125 per second | 60 | 60: PRD. List: [ASSUMPTION] |
 
 The game server owns these rules (AD-5). When the game server refuses a value that the interface accepted, the interface shows the server's reason under that setting. [ASSUMPTION]

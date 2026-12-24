@@ -24,7 +24,7 @@ For whoever designs, builds or reviews a screen of the web interface. Start here
 |---|---|
 | [DESIGN.md](DESIGN.md) | What does it look like? Colours, type, sizes, components |
 | [EXPERIENCE.md](EXPERIENCE.md) | How does it behave? Screens, words, states, keyboard, phone |
-| `ux-system-palaestra-v1.html` | A page to open in a browser, with the shapes and components drawn live. Update it with the two others |
+| `ux-system-palaestra-v1.html` | A page to open in a browser, with the shapes and components drawn live. A picture of the validated design |
 
 ## Table of Contents
 
@@ -43,7 +43,7 @@ The maintainer validated an interactive mockup of every V1 screen on 2026-12-24.
 
 - **Goal:** the host sees the match and changes every V1 setting without a file. The interface belongs to the game and does not look like a stock template.
 - **Form:** a responsive web application, computer first, then phone.
-- **Base:** shadcn/ui, style Vega on Base UI, base colour `zinc`. This settles the choice that the [architecture](../arch-spine-palaestra-v1/arch-spine-palaestra-v1.md#explicitly-deferred-decisions) left to the UX designer.
+- **Base:** shadcn/ui, style Vega on Base UI, base colour `zinc`. The [architecture](../arch-spine-palaestra-v1/arch-spine-palaestra-v1.md#stack) holds this choice too.
 - **V1 is in 2D.** A 3D match view waits for V2.
 
 ## Visual identity and tokens
@@ -76,9 +76,11 @@ UJ-2 happens in the game, not in the web interface.
 
 ## Artifacts and handoffs
 
-- **The repository is the reference.** The maintainer draws in a separate tool. A drawing is a proposal until it is here. Nobody needs access to that tool to contribute.
+- **Before the code exists,** these files are the reference. The maintainer draws in a separate tool. A drawing is a proposal until it is here. Nobody needs access to that tool to contribute.
+- **Once the code exists, the code is the reference** for exact values: colours, sizes, limits, texts. The pull request that creates the theme file removes these values from DESIGN.md, which keeps names, roles and rules.
 - **If the files disagree,** DESIGN.md and EXPERIENCE.md win over any mockup and over the HTML page.
-- **A visible change** updates these files and the code in the same pull request. It shows the light theme, the dark theme and phone width.
+- **A visible change** shows the light theme, the dark theme and phone width in its pull request. It updates these files only when a rule changes, such as what orange means.
+- **The HTML page** shows the design validated on 2026-12-24. It stops being updated once the theme file exists.
 - **Next:** E05 and E06 design their own screens from here, with their missing states.
 
 ## Open questions
