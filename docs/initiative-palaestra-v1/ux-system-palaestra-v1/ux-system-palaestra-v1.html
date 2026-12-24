@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<!-- Reading view of DESIGN.md and EXPERIENCE.md, which are the references. Update them together. -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Palaestra V1 web interface design</title>
+<style>
+/* Colours and sizes, from DESIGN.md */
+:root, [data-theme="dark"] { --side: #0c0d10; --ground: #14161a; --raised: #1c1f25; --hover: #1f2228; --selected: #343942; --ink: #f1f3f6; --ink-2: #a9b0bd; --line: #272b32; --edge: #6a7181; --accent: #ff7f11; --accent-hover: #ff9a3d; --on-accent: #0c0d10; --accent-ink: #ff8412; --danger: #c4243c; --danger-hover: #d63a51; --on-danger: #ffffff; --danger-ink: #ff6b7a; --steel-1: #dde1e8; --steel-2: #b9bfcb; --steel-3: #858d9c; --steel-4: #4a505c; --orange-1: #ffb545; --orange-2: #ff8f1a; --orange-3: #ff6200; --orange-4: #b93900; color-scheme: dark; }
+[data-theme="light"] { --side: #dde1e8; --ground: #f4f5f8; --raised: #ffffff; --hover: #e3e6ec; --selected: #d3d8e1; --ink: #16181d; --ink-2: #4a505c; --line: #d0d5de; --edge: #7f8695; --accent: #ff7f11; --accent-hover: #ff9a3d; --on-accent: #0c0d10; --accent-ink: #b93900; --danger: #c4243c; --danger-hover: #ae1c33; --on-danger: #ffffff; --danger-ink: #b4122b; --steel-1: #a3abba; --steel-2: #8a91a0; --steel-3: #6b7382; --steel-4: #4a505c; --orange-1: #ffb545; --orange-2: #ff8f1a; --orange-3: #ff6200; --orange-4: #b93900; color-scheme: light; }
+:root { --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-9: 36px; --control: 34px; --radius-sm: 3px; --radius-md: 5px; --radius-lg: 7px; --font-ui: "Archivo", "Archivo Narrow", Arial, sans-serif; }/* Components */
+.dr{box-sizing:border-box;background:var(--ground);color:var(--ink);font:400 14px/20px var(--font-ui);accent-color:var(--accent)}
+.dr *,.dr *:before,.dr *:after{box-sizing:border-box}
+.dr :where(h1,h2,h3,p,ul,ol){margin:0;padding:0} .dr :where(ul,ol){list-style:none} .dr button,.dr input{font:inherit;color:inherit} .dr button{cursor:pointer}
+.dr :focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+.big{font-stretch:70%;font-weight:600;letter-spacing:-.005em;word-spacing:.06em;line-height:.95;text-wrap:balance;overflow-wrap:anywhere}
+.num{font-variant-numeric:tabular-nums} .muted{color:var(--ink-2)} .small{font-size:13px;line-height:18px} .err{color:var(--danger-ink);font-weight:500}
+
+/* Button */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);height:34px;padding:1px var(--space-3) 0;border:1px solid transparent;border-radius:var(--radius-md);background:transparent;font-weight:500!important;white-space:nowrap;transition:background .14s,border-color .14s,color .14s}
+.btn svg{flex:none;transform:translateY(-.5px)} .btn:hover{background:var(--hover)} .btn:active{transform:translateY(1px)}
+.btn.outline{border-color:var(--edge)} .btn.outline:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--on-accent)} .btn.primary:hover{background:var(--accent-hover)}
+.btn.danger{background:var(--danger);color:var(--on-danger)} .btn.danger:hover{background:var(--danger-hover)}
+.btn.quiet{color:var(--ink-2)} .btn.quiet:hover{color:var(--ink)} .btn[aria-pressed=true]{background:var(--selected)}
+.mini{flex:none;width:30px;height:30px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:var(--radius-md);background:transparent;color:var(--ink-2)!important} .mini:hover,.mini[aria-expanded=true]{background:var(--hover);color:var(--ink)!important}
+
+/* Fields */
+.field{width:100%;min-width:0;height:34px;padding:1px 10px 0;border:1px solid var(--edge);border-radius:var(--radius-md);background:var(--raised)} .field:hover,.field:focus{border-color:var(--ink)} .field[aria-invalid=true]{border-color:var(--danger-ink)}
+.numbox{display:flex;width:172px;height:34px;border:1px solid var(--edge);border-radius:var(--radius-md);overflow:hidden;background:var(--raised)} .numbox:hover{border-color:var(--ink)} .numbox:focus-within{border-color:var(--accent-ink);outline:1px solid var(--accent-ink)}
+.entryf{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:1px 6px 0;border:solid var(--line);border-width:0 1px;cursor:text} .entryf:hover{background:var(--hover)}
+.numin{field-sizing:content;width:auto;min-width:1ch;max-width:64px;height:30px;padding:0;border:0;outline:0!important;background:transparent;font-weight:550!important;text-align:center;appearance:textfield;-moz-appearance:textfield} .numin::placeholder{color:var(--ink);opacity:1} .numin:placeholder-shown{width:100%;max-width:none} .numin::-webkit-inner-spin-button{display:none}
+.step{flex:none;width:32px;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:transparent;color:var(--ink-2)!important} .step:hover{background:var(--hover);color:var(--ink)!important}
+.seg{display:flex;gap:2px;width:100%;padding:2px;background:var(--raised);border:1px solid var(--edge);border-radius:var(--radius-md)} .seg button{flex:1 1 0;min-width:0;height:28px;padding:1px 4px 0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--ink-2)} .seg button:hover{background:var(--hover);color:var(--ink)} .seg button[aria-pressed=true]{background:var(--selected);color:var(--ink);font-weight:600!important}
+.swrow{display:flex;align-items:center;gap:10px;height:34px} .switch{width:38px;height:20px;padding:2px;border:1px solid var(--edge);border-radius:var(--radius-md);background:var(--raised);transition:background .16s,border-color .16s} .switch span{display:block;width:16px;height:14px;border-radius:var(--radius-sm);background:var(--ink-2);transition:transform .18s cubic-bezier(.3,0,.1,1)} .switch[aria-checked=true]{background:var(--accent);border-color:var(--accent)} .switch[aria-checked=true] span{transform:translateX(16px);background:var(--on-accent)}
+
+/* Theme selector: a slanted plate slides under the chosen option */
+.pop{position:relative;display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden;border:1px solid var(--edge);border-radius:var(--radius-lg);background:var(--raised)} .pop button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:54px;padding:0;border:0;background:transparent;color:var(--ink-2);font-size:12px} .pop button:hover,.pop button[aria-pressed=true]{color:var(--ink)} .pop button[aria-pressed=true]{font-weight:550!important} .pop button[aria-pressed=true] svg{color:var(--accent-ink)} .pop button:focus-visible{outline-offset:-3px}
+.thumb{position:absolute;top:0;bottom:0;left:0;width:calc(33.34% + 8px);background:var(--selected);clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);transition:left .26s cubic-bezier(.3,0,.1,1),width .26s,clip-path .26s} .at-dark .thumb{left:calc(33.33% - 8px);width:calc(33.34% + 16px);clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)} .at-system .thumb{left:calc(66.66% - 8px);clip-path:polygon(16px 0,100% 0,100% 100%,0 100%)}
+
+/* Ribbon: one folded facet pair for each point */
+.trk{position:relative;container-type:inline-size;height:var(--h,24px)}
+.run{position:absolute;inset:0 auto 0 0;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.rib{position:absolute;inset:0;overflow:hidden;clip-path:polygon(0 0,100% 0,calc(100% - var(--h,24px)*.42) 100%,0 100%);animation:unroll .8s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*45ms)}
+.fold{position:absolute;inset:0;background:linear-gradient(90deg,var(--c),var(--b) 55%,var(--a) 100%)}
+.fold:before{content:"";position:absolute;inset:0;transform:skewX(-22.8deg);transform-origin:0 0;background:linear-gradient(90deg,rgb(255 255 255/.34) 0,rgb(255 255 255/.10) 1.5px,rgb(0 0 0/0) 45%,rgb(0 0 0/.34) 100%) 0 0/calc(100cqw/var(--folds,30)) 100%}
+.fold:after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(255 255 255/.2),rgb(255 255 255/0) 1.5px,rgb(0 0 0/0) 60%,rgb(0 0 0/.16))}
+.run{--a:var(--steel-2);--b:var(--steel-3);--c:var(--steel-4)} .run.lead{--a:var(--orange-1);--b:var(--orange-2);--c:var(--orange-3)} .run.dim .rib{opacity:.45} .run.dim .tip{color:var(--ink-2)} .run.harsh{--a:var(--steel-3);--b:var(--steel-4);--c:#2F343D} .run.harsh.lead{--a:var(--orange-2);--b:var(--orange-3);--c:var(--orange-4)}
+.glint{position:absolute;top:0;bottom:0;left:100%;width:120px;background:linear-gradient(90deg,transparent,rgb(255 255 255/.75),transparent);transform:skewX(-22.8deg);opacity:0}
+.tip{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);font-size:var(--tip,22px);line-height:1;color:var(--ink);white-space:nowrap;text-box:trim-both cap alphabetic;animation:fade .5s .5s backwards} .run.lead .tip{color:var(--accent-ink)} .kn{display:block} .run.in .tip{left:auto;right:calc(var(--h,24px)*.42 + 9px);color:var(--on-accent)!important}
+@keyframes unroll{from{clip-path:polygon(0 0,0 0,0 100%,0 100%)}} @keyframes fade{from{opacity:0}}
+
+/* Hexagon clock: what is left stays lit */
+.hex{position:relative;width:var(--s,212px);height:var(--s,212px)} .hex>svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible} .hexin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--s,212px)*.055);text-align:center} .hexin>*{position:relative;line-height:1;text-box:trim-both cap alphabetic} .hexin .big{font-size:calc(var(--s,212px)*.285)} .hexin .big.word{font-size:calc(var(--s,212px)*.15)}
+.hex .f1{fill:var(--steel-1)}.hex .f2{fill:var(--steel-2)}.hex .f3{fill:var(--steel-3)}.hex .f4{fill:var(--steel-4)} .hex .off{opacity:.42} .hex .on .f1{fill:var(--orange-1)}.hex .on .f2{fill:var(--orange-2)}.hex .on .f3{fill:var(--orange-3)}.hex .on .f4{fill:var(--orange-4)} [data-theme=dark] .hex .on{filter:drop-shadow(0 0 9px rgb(255 110 10/.5))}
+.arc{transition:stroke-dasharray .97s linear} .arc.snap{transition:none} .arc.fill{transition:stroke-dasharray .4s ease-out}
+
+/* Slots */
+.pads{display:flex;gap:4px} .pads i{flex:1 1 0;max-width:34px;height:14px;background:var(--selected);transform:skewX(-22.8deg);transition:background .2s} .pads i.on{background:linear-gradient(90deg,var(--orange-2),var(--orange-3))}
+
+/* Notification: the bar at the bottom is the time left */
+.toast{position:relative;display:flex;align-items:center;gap:10px;padding:10px 8px 12px 14px;overflow:hidden;border:1px solid var(--edge);border-radius:var(--radius-lg);background:var(--raised);font-weight:500;box-shadow:0 14px 40px rgb(0 0 0/.32);animation:tin .34s cubic-bezier(.2,.9,.25,1)} .toast>svg{flex:none;color:var(--accent-ink);stroke-width:2.6} .toast>span{flex:1} .toast .mini{width:26px;height:26px} .toast i{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--accent);transform-origin:left} .toast.odd i{animation:drainA 4s linear forwards} .toast.even i{animation:drainB 4s linear forwards} .toast.hold i{animation-play-state:paused} .toast.out{opacity:0;transform:translateX(24px);transition:opacity .18s,transform .18s} @keyframes tin{from{opacity:0;transform:translateX(28px)}} @keyframes drainA{to{transform:scaleX(0)}} @keyframes drainB{to{transform:scaleX(0)}}
+
+/* Window */
+.sheet{width:100%;max-width:440px;padding:var(--space-6);display:flex;flex-direction:column;gap:20px;border:1px solid var(--edge);border-radius:var(--radius-lg);background:var(--ground);box-shadow:0 24px 64px rgb(0 0 0/.4);animation:popin .3s cubic-bezier(.2,.9,.25,1)} @keyframes popin{from{opacity:0;transform:translateY(16px) scale(.975)}}
+
+/* Menu entry */
+.item{position:relative;display:flex;align-items:center;gap:11px;width:100%;height:34px;padding:1px 10px 0;border:0;border-radius:var(--radius-md);background:transparent;color:var(--ink-2)!important;font-weight:450!important;text-align:left;white-space:nowrap} .item:hover{color:var(--ink)!important} .item[aria-current=page]{color:var(--ink)!important;font-weight:550!important} .item[aria-current=page] svg{color:var(--accent-ink)} .item .lb{flex:1} .dot{flex:none;width:7px;height:7px;background:var(--accent-ink);transform:rotate(45deg)}
+@media(prefers-reduced-motion:reduce){.dr *,.dr *:before,.dr *:after{transition:none!important;animation:none!important} .toast i{display:none}}
+
+/* Page */
+html{scroll-padding-top:60px}body{margin:0;font-size:16px!important;line-height:25px!important;overflow-x:clip}
+.in{max-width:1120px;margin:auto;padding:0 max(20px,3vw)}section{padding:clamp(40px,6vw,76px) 0;border-top:1px solid var(--line)}.tint{background:color-mix(in srgb,var(--side) 45%,var(--ground))}
+.top{position:sticky;top:0;z-index:5;background:var(--ground);border-bottom:1px solid var(--line)}.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px}.bar .muted{margin-left:8px}
+.bar .pop{width:216px;flex:none}.bar .pop button{height:34px;font-size:13px}
+.big{font-family:Archivo,Bahnschrift,"Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif}
+h2.big{font-size:clamp(32px,4.4vw,46px);margin-bottom:14px!important;max-width:32ch}h3{font-size:16px;font-weight:600;margin-bottom:4px!important}main p{max-width:68ch}.intro{font-size:18px;line-height:28px;color:var(--ink-2);margin-bottom:28px!important}a{color:var(--accent-ink)}
+.match{border:0;padding-top:clamp(20px,3vw,36px)}.match .in{--out:150px}.hero{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-right:calc(var(--out) - 106px)}.hero h1{font-size:clamp(38px,6.4vw,76px);line-height:.92}.hero p{margin-top:14px;font-size:17px}.hero .hex{flex:none}
+.course{position:relative}.finish{position:absolute;top:0;bottom:0;right:var(--out);width:2px;margin-right:-1px;background:var(--accent-ink);z-index:1}.finish.off{background:var(--edge)}
+#lanes{padding-top:18px}#lanes li{position:relative;display:grid;grid-template-columns:28px 130px minmax(0,1fr) var(--out);align-items:center;height:46px;border-top:1px solid var(--line);font-size:14px}#lanes li:last-child{border-bottom:1px solid var(--line)}#lanes li.first{height:62px}#lanes .nm{font-weight:550}#lanes .first .nm{font-size:22px;font-stretch:78%}#lanes .trk{--h:24px}#lanes .first .trk{--h:38px;--tip:34px}
+.km{display:none}.btn:disabled{opacity:.45;pointer-events:none}.ctrls{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 16px}.ctrls .seg{width:auto}.ctrls .seg button{flex:none;white-space:nowrap;padding:1px 14px 0}.btn,.seg button,.field,.entryf{font-size:14px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px}.fig{height:96px;display:flex;align-items:center;margin-bottom:16px}.fig.trk{height:34px;margin:31px 0 47px}.fig .pads{width:100%;padding:0 4px;gap:3px}.vline{width:2px;height:96px;background:var(--accent-ink)}.mini6{width:auto!important;height:84px!important}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:20px 16px}.sw i{display:block;height:58px;border:1px solid var(--edge);border-radius:var(--radius-md);margin-bottom:8px}.sw b{display:block;font-size:14px;line-height:20px;font-weight:600}.sw span{display:block;font-size:13px;line-height:18px;color:var(--ink-2)}
+.metal{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:32px 0 18px}.strip{display:flex;height:40px}.strip i{flex:1}
+.ty>div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:20px;align-items:baseline;padding:16px 0;border-top:1px solid var(--line)}.ty span{font-size:13px;line-height:18px;color:var(--ink-2)}.ty p{max-width:none;overflow-wrap:anywhere;white-space:pre-wrap}
+.comp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 48px}.comp h3{margin-bottom:10px!important}.rowx{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.rowx.end{justify-content:flex-end;margin:0}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:22px;margin-bottom:20px}th{text-align:left;font-weight:500;color:var(--ink-2);padding:8px 16px 8px 0;border-bottom:1px solid var(--edge)}td{padding:12px 16px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{font-weight:600;white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:36px 64px}.two h2{font-size:36px}ul.plain{list-style:disc;padding-left:18px}ul.plain li{margin-bottom:10px}.two p{margin-bottom:14px}.two ul+p{margin-top:18px}
+footer{border-top:1px solid var(--line);padding:24px 0 40px}
+dialog.sheet{color:var(--ink);margin:auto}dialog:not([open]){display:none}dialog form{display:flex;flex-direction:column;gap:14px}dialog h2{font-size:28px!important;margin:0!important}dialog p{font-size:14px;line-height:20px}dialog::backdrop{background:rgb(5 6 8/.66)}
+.toastat{position:fixed;z-index:14;top:70px;right:20px;font-size:14px}
+@media(max-width:860px){.btn,.numbox{height:44px}.numin{height:40px}.step{width:44px}.seg button{height:38px}.four{grid-template-columns:1fr 1fr;gap:28px 24px}.comp,.two,.metal{grid-template-columns:minmax(0,1fr)}.match .in{--out:0px}.hero{padding:0}.hero .hex{--s:132px}.course .finish{display:none}#lanes li,#lanes li.first{height:auto;grid-template-columns:24px minmax(0,1fr);padding:6px 0 14px}#lanes .trk,#lanes .first .trk{grid-column:1/-1;--h:16px;--tip:18px;margin:4px 44px 0 0;border-right:2px solid var(--accent-ink);height:18px}#lanes .run{top:1px;bottom:1px}#lanes .tip{display:none}#lanes .km{display:block;text-align:right}#lanes li,#lanes li.first{grid-template-columns:24px minmax(0,1fr) auto!important}#lanes .trk{grid-row:2}
+.ctrls .seg{width:100%}.ctrls .seg button{flex:1 1 auto;padding:1px 2px 0;font-size:13px}.bar .muted{display:none}.ty>div{grid-template-columns:minmax(0,1fr);gap:6px}
+.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:1px 0}.stack td[data-l]:before{content:attr(data-l) ": ";color:var(--ink-2)}}
+</style>
+</head>
+<body class="dr">
+<header class="top"><div class="in bar">
+<p><b>Palaestra V1</b> <span class="muted">Web interface design</span></p>
+<div class="pop" id="theme" role="group" aria-label="Theme"><span class="thumb"></span><button data-t="light">Light</button><button data-t="dark">Dark</button><button data-t="system">System</button></div>
+</div></header>
+<main>
+<section class="match" aria-label="Live match example"><div class="in">
+<div class="hero"><div class="say"><h1 class="big" id="hl"></h1><p id="sub"></p></div>
+<div class="hex"><svg aria-hidden="true" viewBox="0 0 212 212" fill="none"><path d="M106 8 191 57V155L106 204 21 155V57Z" fill="var(--side)"/><g class="off" id="hexg"><polygon class="f1" points="106,0 197.8,53 183.9,61 106,16"/><polygon class="f3" points="197.8,53 197.8,159 183.9,151 183.9,61"/><polygon class="f4" points="197.8,159 106,212 106,196 183.9,151"/><polygon class="f3" points="106,212 14.2,159 28.1,151 106,196"/><polygon class="f2" points="14.2,159 14.2,53 28.1,61 28.1,151"/><polygon class="f1" points="14.2,53 106,0 106,16 28.1,61"/></g><mask id="m" maskUnits="userSpaceOnUse" x="-10" y="-10" width="232" height="232"><path id="arc" class="arc" pathLength="624" d="M106 8 190.9 57V155L106 204 21.1 155V57Z" stroke="#fff" stroke-width="24"/></mask><g class="on" mask="url(#m)"><polygon class="f1" points="106,0 197.8,53 183.9,61 106,16"/><polygon class="f3" points="197.8,53 197.8,159 183.9,151 183.9,61"/><polygon class="f4" points="197.8,159 106,212 106,196 183.9,151"/><polygon class="f3" points="106,212 14.2,159 28.1,151 106,196"/><polygon class="f2" points="14.2,159 14.2,53 28.1,61 28.1,151"/><polygon class="f1" points="14.2,53 106,0 106,16 28.1,61"/></g></svg><div class="hexin"><span class="big num" id="hv"></span><span class="muted" id="hw"></span></div></div></div>
+<div class="course"><i class="finish" id="fin"></i><ol id="lanes"></ol></div>
+<div class="ctrls"><button class="btn primary" id="kill">Add a kill</button>
+<div class="seg" id="phase" role="group" aria-label="State of the match"><button data-p="live">In progress</button><button data-p="wait">Waiting</button><button data-p="end">Match over</button><button data-p="off">File missing</button></div>
+<div class="seg" id="lim" role="group" aria-label="Score limit"><button data-l="10">First to 10</button><button data-l="30">First to 30</button><button data-l="100">First to 100</button></div></div>
+<p class="muted small">This example is drawn with the real colours, sizes and shapes. The names and scores are invented. The interface uses the font Archivo; this page falls back to a close one if your device does not have it.</p>
+</div></section>
+
+<section><div class="in">
+<h2 class="big">Four shapes, all from the logo</h2>
+<p class="intro">The logo is a hexagon folded from two strips of metal, one silver, one orange. The match uses the same shapes. Settings, history and accounts stay calm.</p>
+<div class="four">
+<div><div class="fig trk" style="--h:34px;--folds:12"><div class="run lead" style="width:82%"><div class="rib"><div class="fold"></div></div></div></div><h3>Slices</h3><p>A score is a strip of metal cut into slices. More kills, more slices.</p></div>
+<div><div class="fig"><svg viewBox="0 0 212 212" height="84" aria-hidden="true" class="hex mini6"><g class="on"><polygon class="f1" points="106,0 197.8,53 183.9,61 106,16"/><polygon class="f3" points="197.8,53 197.8,159 183.9,151 183.9,61"/><polygon class="f4" points="197.8,159 106,212 106,196 183.9,151"/><polygon class="f3" points="106,212 14.2,159 28.1,151 106,196"/><polygon class="f2" points="14.2,159 14.2,53 28.1,61 28.1,151"/><polygon class="f1" points="14.2,53 106,0 106,16 28.1,61"/></g></svg></div><h3>Hexagon</h3><p>The clock. The lit part is the time left.</p></div>
+<div><div class="fig"><i class="vline"></i></div><h3>Finish line</h3><p>It starts at the lowest point of the hexagon. Reaching it wins the match.</p></div>
+<div><div class="fig"><div class="pads" id="slots" aria-hidden="true"></div></div><h3>Slant</h3><p>22.8 degrees for slices, slots and the end of each bar. Here, 8 of 18 slots are taken.</p></div>
+</div></div></section>
+
+<section class="tint"><div class="in">
+<h2 class="big">Orange is the only bright colour</h2>
+<p class="intro">It means the leader, the time left, or the one main action of a screen. Red only removes, stops or reports an error. Change the theme at the top to see the other values.</p>
+<div class="sw" id="sw"></div>
+<div class="metal"><div><h3>Leader and time left</h3><div class="strip" id="or"></div></div><div><h3>Every other player</h3><div class="strip" id="st"></div></div></div>
+<p>In the light theme, the brightest oranges and steels stand out little from the page. So a bar always shows its number.</p>
+</div></section>
+
+<section><div class="in">
+<h2 class="big">One font, two voices</h2>
+<p class="intro">Archivo is condensed for titles and numbers, and normal for everything else.</p>
+<div class="ty" id="ty"></div>
+</div></section>
+
+<section class="tint"><div class="in">
+<h2 class="big">Try the components</h2>
+<p class="intro">shadcn/ui, style Vega, gives the behaviour. The look is ours. Controls are 34px high on a computer and 44px on a phone. Corners are 3, 5 or 7px.</p>
+<div class="comp">
+<div><h3>Buttons</h3><div class="rowx"><button class="btn primary" id="save">Save changes</button><button class="btn outline" id="copy">Copy password</button><button class="btn danger" id="kick">Kick player</button><button class="btn quiet" type="button">Discard</button></div><p class="muted small">The first two show a notification. The red one opens a window.</p></div>
+<div><h3>Number field</h3><div class="rowx"><div class="numbox"><button class="step" id="dn" aria-label="Less">−</button><label class="entryf"><input class="numin num" id="nf" inputmode="numeric" placeholder="Unlimited" value="30" aria-label="Score limit"><span class="muted" id="un">points</span></label><button class="step" id="up" aria-label="More">+</button></div><button class="btn outline" id="inf" aria-pressed="false">Unlimited</button></div><p class="small" id="nerr" role="alert"></p></div>
+<div><h3>Choice in a list</h3><div class="seg pick" role="group" aria-label="Update rate"><button>20</button><button>40</button><button aria-pressed="true">60</button><button>100</button><button>125</button></div></div>
+<div><h3>Switch</h3><div class="swrow"><button class="switch" id="sws" role="switch" aria-checked="true" aria-label="Killcam"><span></span></button><span class="muted" id="swt">On</span></div></div>
+</div></div></section>
+
+<section><div class="in">
+<h2 class="big">Five screens behind sign-in</h2>
+<p class="intro">The menu is at the left. It is always visible, or hidden until the pointer reaches the edge. On a phone it becomes a bar at the bottom.</p>
+<table class="stack"><thead><tr><th>Screen</th><th>What a person does there</th><th>Who</th></tr></thead><tbody>
+<tr><td>Live match</td><td>Sees the match, shares the address, kicks a player, restarts the server. It opens first</td><td>Every account</td></tr>
+<tr><td>Match settings</td><td>Changes the rules of the next match, with a preview</td><td>Every account</td></tr>
+<tr><td>Server settings</td><td>Changes name, password, slots and update rate, with a preview</td><td>Every account</td></tr>
+<tr><td>History</td><td>Reads who changed what, and when</td><td>Every account</td></tr>
+<tr><td>Accounts</td><td>Adds or deletes an account</td><td>Administrator only</td></tr>
+</tbody></table>
+<p>Two more screens come before them: Sign in, and Create the administrator, which asks once for the setup code written in the management container's log.</p>
+</div></section>
+
+<section class="tint"><div class="in two">
+<div><h2 class="big">How it behaves</h2><ul class="plain">
+<li><b>One Save button</b> for all settings. Nothing saves itself.</li>
+<li><b>Next match.</b> Changes apply when the next match starts. A new password applies to the next player who joins.</li>
+<li><b>Enter</b> validates and <b>Escape</b> closes. Before a removal, the keyboard starts on Cancel, so Enter pressed by mistake changes nothing.</li>
+<li><b>Confirmation</b> only to kick, restart or delete an account.</li>
+<li><b>Notifications</b> leave after 4 seconds, and wait while the pointer is over them. An error never uses one: it stays beside its cause.</li>
+<li><b>Hardcore</b> also sets killcam, respawn, health and regeneration. Each one can still be changed.</li>
+<li><b>Everyone can use it:</b> full keyboard use, readable contrast, a word or number beside each colour, and no movement when the device asks for less.</li>
+</ul></div>
+<div><h2 class="big">How it speaks</h2><ul class="plain">
+<li>A title says what is happening: "Waiting for players".</li>
+<li>An error gives the cause and the next step: "The server cannot read mp_nuketown_2020.ff in your game folder, so it refuses players. Check the folder, then restart."</li>
+<li>A button is a verb and its object: "Copy address".</li>
+<li>No exclamation mark, no emoji, no technical name such as API.</li>
+</ul></div>
+</div></section>
+
+<section><div class="in">
+<h2 class="big">Setting values to check in the game</h2>
+<p class="intro">The V1 requirements give few limits. The mockup uses the values below. Those marked "to check" come from third-party copies or from us.</p>
+<table class="stack"><thead><tr><th>Setting</th><th>Values</th><th>Default</th><th>How sure</th></tr></thead><tbody>
+<tr><td>Score limit</td><td>1 to 1000 points, or Unlimited</td><td>30</td><td>One kill is one point, and 0 means unlimited: seen in the original. The rest: to check</td></tr>
+<tr><td>Time limit</td><td>1 to 1440 minutes, or Unlimited</td><td>10</td><td>Minutes, and 0 means unlimited: seen in the original. The rest: to check</td></tr>
+<tr><td>Players to start</td><td>1 to 18, never above the slots</td><td>2</td><td>To check</td></tr>
+<tr><td>Hardcore</td><td>On, Off. On sets killcam off, health 30, no regeneration, respawn 7 s</td><td>Off</td><td>To check</td></tr>
+<tr><td>Killcam</td><td>On, Off</td><td>On</td><td>To check</td></tr>
+<tr><td>Respawn delay</td><td>0 to 30 seconds</td><td>0</td><td>To check</td></tr>
+<tr><td>Player health</td><td>30, 50, 75, 100, 150, 200 percent</td><td>100</td><td>To check</td></tr>
+<tr><td>Health regeneration</td><td>None, Slow, Normal, Fast</td><td>Normal</td><td>To check</td></tr>
+<tr><td>Server name</td><td>Not empty</td><td>None</td><td>Decided. The longest name is not known</td></tr>
+<tr><td>Password</td><td>1 to 32 characters, without \ " or ;</td><td>None</td><td>To check in a real client</td></tr>
+<tr><td>Player slots</td><td>2 to 18</td><td>18</td><td>18 is decided. The lowest value: to check</td></tr>
+<tr><td>Update rate</td><td>20, 40, 60, 100, 125 per second</td><td>60</td><td>60 is decided. The list: to check</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="tint"><div class="in two">
+<div><h2 class="big">Not drawn yet</h2><p>EXPERIENCE.md proposes a rule for each. Whoever designs the screen confirms it.</p><ul class="plain">
+<li>Loading, and connection lost</li><li>Session ended, and too many sign-in attempts</li><li>A save in progress, or refused</li><li>Two people changing settings at the same time</li><li>The page closed with unsaved changes</li><li>A player already gone when kicked</li><li>A history entry left in progress</li></ul>
+<p>The mockup was checked at phone size in a computer browser, not on a real phone.</p></div>
+<div><h2 class="big">Still to decide</h2><ul class="plain">
+<li><b>Architect:</b> which address the live match shows, since the server does not know its public one.</li>
+<li><b>Architect:</b> how the live match receives scores and time, and how often.</li>
+<li><b>Maintainer and architect:</b> whether every signed-in account may read the server password. "Show" and "Copy password" need it.</li>
+<li><b>Maintainer:</b> the setting values above.</li>
+<li><b>Product manager:</b> whether a member can change their own password.</li>
+<li><b>Maintainer:</b> a name for the design system. "Dromos" is a proposal.</li>
+<li><b>Maintainer:</b> where the logo files go in the repository.</li></ul></div>
+</div></section>
+</main>
+<footer><div class="in"><p class="muted small">The references are <a href="DESIGN.md">DESIGN.md</a> for the look and <a href="EXPERIENCE.md">EXPERIENCE.md</a> for the behaviour. If this page disagrees with them, they win.</p></div></footer>
+<dialog class="sheet" id="dlg" aria-labelledby="dt"><form method="dialog"><h2 class="big" id="dt">Kick Moss?</h2><p class="muted">They leave the match now. They can join again with the password.</p><div class="rowx end"><button class="btn outline" value="no" autofocus>Cancel</button><button class="btn danger" value="yes">Kick player</button></div></form></dialog>
+<div class="toastat" id="ta" role="status"></div>
+<script>
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],os=matchMedia('(prefers-color-scheme: dark)');
+let theme='system',phase='live',lim=30,P;
+const reset=()=>P=['Kestrel','Moss','Ondine','Vireo','Brume'].map((n,i)=>({n,k:Math.round(lim*[.8,.67,.5,.3,.1][i])}));
+const folds=l=>l<=12?l*3:l<=20?l*2:l<=40?l:Math.round(l/Math.ceil(l/40));
+const lanes=$('#lanes');
+function draw(){
+  const s=[...P].sort((a,b)=>b.k-a.k),top=s[0],won=top.k>=lim;
+  const t={live:[top.n+' leads',`${top.k} kills, ${lim-top.k} to go. First to ${lim} wins.`,'1:44','left',.17],wait:['Waiting for players','The match starts with 2 players. Share the address.','1/2','joined',.5],end:[top.n+' wins',top.k+' kills. The next match is about to start.','7','seconds',.7],off:['A game file is missing','The server cannot read mp_nuketown_2020.ff in your game folder, so it refuses players. Check the folder, then restart.','Closed','',0]}[phase];
+  $('#hl').textContent=t[0];$('#sub').textContent=t[1];$('#hv').textContent=t[2];$('#hv').classList.toggle('word',phase==='off');$('#hw').textContent=t[3];$('#hw').hidden=!t[3];$('#arc').setAttribute('stroke-dasharray',624*t[4]+' 640');
+  $('#fin').className='finish'+(phase==='off'?' off':'');$('#kill').disabled=phase!=='live';
+  lanes.style.setProperty('--folds',folds(lim));
+  const list=phase==='off'?[]:phase==='wait'?[{n:'Kestrel',k:0}]:s;
+  const old=new Map([...lanes.children].map(e=>[e.dataset.n,e]));
+  lanes.replaceChildren(...Array.from({length:5},(_,i)=>{
+    const p=list[i];if(!p){const e=document.createElement('li');e.ariaHidden='true';return e}
+    let e=old.get(p.n);if(!e){e=document.createElement('li');e.dataset.n=p.n;e.innerHTML='<span class="num muted"></span><span class="nm"></span><div class="trk"><div class="run"><div class="rib"><div class="fold"></div></div><span class="big num tip"></span></div></div><span class="num km"></span>'}
+    const lead=i===0&&p.k>0,[r,n,tr,km]=e.children,run=tr.firstChild;
+    e.className=lead?'first':'';r.textContent=i+1;n.textContent=p.n;run.lastChild.textContent=p.k;km.textContent=p.k+(p.k===1?' kill':' kills');
+    run.className='run'+(lead?' lead':'')+(phase==='end'&&i?' dim':'')+(lead&&p.k/lim>.93&&!(phase==='end'&&won)?' in':'');run.style.width=phase==='end'&&lead&&won?'calc(100% + 26px)':Math.min(100,p.k/lim*100)+'%';run.firstChild.hidden=!p.k;
+    return e}));
+  $$('#phase button').forEach(b=>b.ariaPressed=b.dataset.p===phase);$$('#lim button').forEach(b=>b.ariaPressed=+b.dataset.l===lim);
+}
+$('#phase').onclick=e=>{const p=e.target.dataset.p;if(!p)return;phase=p;if(p==='end')P[0].k=Math.max(lim,...P.map(x=>x.k));else if(p==='live'&&P.some(x=>x.k>=lim))reset();draw()};
+$('#lim').onclick=e=>{const l=+e.target.dataset.l;if(!l)return;lim=l;reset();if(phase==='end')P[0].k=lim;draw()};
+let turn=0;$('#kill').onclick=()=>{const p=P[[1,0,2,1,3,1,4][turn++%7]];p.k++;if(p.k>=lim)phase='end';draw()};
+
+const S=[['ground','Page'],['side','Menu'],['raised','Fields'],['hover','Under the pointer'],['selected','Chosen'],['ink','Text'],['ink-2','Secondary text'],['line','Separator'],['edge','Border of a control'],['accent','Main action'],['accent-ink','Orange text, icon, line'],['danger','Remove, stop'],['danger-ink','Error text']];
+const val=n=>getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim().toUpperCase();
+function colours(){
+  $('#sw').innerHTML=S.map(([n,u])=>`<div><i style="background:var(--${n})"></i><b>${n}</b><span>${val(n)}</span><span>${u}</span></div>`).join('');
+  for(const [id,f] of [['#or','orange'],['#st','steel']])$(id).innerHTML=[4,3,2,1].map(i=>`<i style="background:var(--${f}-${i})" title="${f}-${i} ${val(f+'-'+i)}"></i>`).join('');
+}
+function setTheme(t){theme=t;document.documentElement.dataset.theme=t==='system'?(os.matches?'dark':'light'):t;$('#theme').className='pop at-'+t;$$('#theme button').forEach(b=>b.ariaPressed=b.dataset.t===t);colours()}
+$('#theme').onclick=e=>e.target.dataset.t&&setTheme(e.target.dataset.t);os.addEventListener('change',()=>setTheme(theme));
+
+$('#ty').innerHTML=[['headline','76px, condensed. Live match only','font-size:clamp(44px,7vw,76px)','Kestrel leads',1],['title','40px, condensed','font-size:40px','First to 30 points',1],['dialog-title','28px, condensed','font-size:28px;line-height:1','Kick Moss?',1],['score','22px, condensed. 34px for the leader','font-size:22px;line-height:1','27  24  21  19',1],['intro','15px','font-size:15px','27 kills, 3 to go. First to 30 wins.'],['label','14px, weight 550','font-size:14px;font-weight:550','Respawn delay'],['body','14px','font-size:14px','Applies when the next match starts.'],['small','13px','font-size:13px','Wait before a dead player returns']].map(([n,u,s,x,b])=>`<div><span><b style="color:var(--ink)">${n}</b><br>${u}</span><p class="${b?'big num':''}" style="${s}">${x}</p></div>`).join('');
+$('#slots').innerHTML=Array.from({length:18},(_,i)=>`<i class="${i<8?'on':''}"></i>`).join('');
+
+let left,at,tm,odd=0;const run=()=>{at=Date.now();clearTimeout(tm);tm=setTimeout(shut,left)},shut=()=>{clearTimeout(tm);$('#ta').textContent=''};
+function say(x){$('#ta').innerHTML=`<div class="toast ${odd++%2?'odd':'even'}"><span></span><button class="mini" aria-label="Dismiss">✕</button><i></i></div>`;const t=$('.toast');t.firstChild.textContent=x;t.querySelector('button').onclick=shut;t.onmouseenter=()=>{clearTimeout(tm);left=Math.max(600,left-(Date.now()-at));t.classList.add('hold')};t.onmouseleave=()=>{t.classList.remove('hold');run()};left=4000;run()}
+$('#save').onclick=()=>say('Saved for the next match');$('#copy').onclick=()=>say('Example only: nothing was copied');$('#kick').onclick=()=>$('#dlg').showModal();
+$('#dlg').onclose=e=>{if(e.target.returnValue==='yes')say('Moss was kicked');e.target.returnValue=''};
+const nf=$('#nf'),num=()=>{const v=nf.value,ok=v===''||(/^\d+$/.test(v)&&v>=1&&v<=1000);$('#un').hidden=v==='';$('#inf').ariaPressed=v==='';$('#nerr').className='small'+(ok?'':' err');$('#nerr').textContent=ok?'':'Enter a whole number from 1 to 1000.'};
+const step=d=>{nf.value=nf.value===''?30:Math.min(1000,Math.max(1,(+nf.value||0)+d));num()};$('#up').onclick=()=>step(1);$('#dn').onclick=()=>step(-1);$('#inf').onclick=()=>{nf.value=nf.value===''?30:'';num()};nf.oninput=num;
+$('.pick').onclick=e=>{if(e.target.tagName==='BUTTON')$$('.pick button').forEach(b=>b.ariaPressed=b===e.target)};
+$('#sws').onclick=e=>{const b=e.currentTarget,on=b.ariaChecked!=='true';b.ariaChecked=on;$('#swt').textContent=on?'On':'Off'};
+$$('.stack').forEach(t=>{const h=[...t.querySelectorAll('th')].map(x=>x.textContent);t.querySelectorAll('tbody tr').forEach(r=>[...r.cells].forEach((c,i)=>{if(i)c.dataset.l=h[i]}))});
+reset();setTheme('system');draw();
+</script>
+</body>
+</html>
