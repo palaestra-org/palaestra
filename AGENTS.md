@@ -15,11 +15,11 @@ This is a monorepo:
 | Directory    | Content                                                        |
 |--------------|----------------------------------------------------------------|
 | `server/`    | Rust workspace: dedicated server, GSC virtual machine, fastfile reader |
-| `api/`       | management API (not Rust; TypeScript expected)                 |
-| `webapp/`    | web interface                                                  |
-| `contracts/` | server ↔ API contract (protobuf or OpenAPI)                    |
+| `api/`       | management API (TypeScript, NestJS)                            |
+| `webapp/`    | web interface (TypeScript, React)                              |
+| `contracts/` | gRPC contract (server ↔ API), zod contract (API ↔ web interface) |
 | `docs/`      | specs, architecture, BMad planning artifacts and stories       |
-| `docker/`    | images and Compose files (server, API, stats database)         |
+| `docker/`    | images and Compose files (server, API, PostgreSQL, Caddy)      |
 
 Most directories do not exist yet. Create them only when the task needs them.
 
@@ -44,6 +44,28 @@ Most directories do not exist yet. Create them only when the task needs them.
   which is gitignored. Never commit a `*.user.toml` file.
 - BMad writes planning output to `docs/` and test artifacts to
   `docs/test-artifacts/`.
+
+## Specs and code
+
+- **Merged code and its tests are the reference** for what the software does:
+  values, formats, behaviour. When a document disagrees, the document is out
+  of date.
+- **Invariants (INV) and architecture decisions (AD) are rules, not
+  descriptions.** Code that breaks one is a bug. To change a rule, change it in
+  the same pull request, with a maintainer's agreement.
+- **A change to existing code needs no ticket and no spec.** Write the code, its
+  tests and a clear pull request description. With BMad, call `bmad-build`
+  directly with the request.
+- **Write tickets first only** for a new epic, or for a change to an invariant,
+  an architecture decision or the scope.
+- **The pull request is the record of a feature.** Do not go back through the
+  brief, PRD, epic and stories to describe it again.
+- **A delivered story or plan is an archive.** Do not update it when the code
+  changes.
+- **Do not copy a rule from one document to another.** Link to it, except where
+  a ticket template needs the text.
+- **BMad is optional for contributors.** Never ask for a BMad document in the
+  review of a pull request.
 
 ## Workflow
 
