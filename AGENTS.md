@@ -58,10 +58,18 @@ Most directories do not exist yet. Create them only when the task needs them.
   directly with the request.
 - **Write tickets first only** for a new epic, or for a change to an invariant,
   an architecture decision or the scope.
+- **From E02 on, a story is one entry in `tickets.toml`:** title, what it
+  brings, how to check it, and the fields the tools need. Write a separate story
+  file only when the story is high risk. E01 keeps its detailed files.
+- **Prepare an epic just before building it,** with what the previous one
+  taught. Do not write the stories of later epics in advance.
 - **The pull request is the record of a feature.** Do not go back through the
   brief, PRD, epic and stories to describe it again.
 - **A delivered story or plan is an archive.** Do not update it when the code
   changes.
+- **After V1, three documents stay up to date:** this file, the architecture
+  spine and `DESIGN.md`. The invariants then move from the PRD to the spine. The
+  brief, PRD, epics and stories become archives.
 - **Do not copy a rule from one document to another.** Link to it, except where
   a ticket template needs the text.
 - **BMad is optional for contributors.** Never ask for a BMad document in the
