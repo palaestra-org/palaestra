@@ -12,8 +12,21 @@ node_modules/
 *.dll
 *.pdb
 
+# Archives and reverse engineering projects
+*.rar
+*.7z
+*.zip
+*.gpr
+*.rep/
+*.gzf
+*.idb
+*.i64
+
 # Game assets and captures: never commit (copyright, xuids, account checksums)
 *.ff
+# Scripts we write ourselves for tests need `git add -f`
+*.gsc
+*.csc
 *.pcap
 *.pcapng
 
