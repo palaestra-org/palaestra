@@ -14,7 +14,7 @@ slug = "epic-shoot-and-kill"
 title = "Shoot and kill"
 description = "The Ballista fires, the server computes hits including wall penetration, players die and respawn."
 covers = ["CAP-3"]
-okrs = ["OKR-1", "OKR-2"]
+okrs = ["OKR-1", "OKR-2", "OKR-3"]
 after = [{ epic = 1, needs = "joined players, movement, scripts and the map's collision" }]
 
 [[epic]]
@@ -23,7 +23,7 @@ slug = "epic-complete-free-for-all-match"
 title = "Complete free-for-all match"
 description = "Start threshold, time and score limits, player classes (perks, equipment, tomahawk), killcam, blocked killstreaks, final score and next match. Closes the alpha."
 covers = ["CAP-4", "CAP-5"]
-okrs = ["OKR-1", "OKR-2"]
+okrs = ["OKR-1", "OKR-2", "OKR-3"]
 after = [{ epic = 2, needs = "shots, deaths and respawn" }]
 
 [[epic]]
