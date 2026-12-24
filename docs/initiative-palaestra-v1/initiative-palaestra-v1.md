@@ -12,7 +12,7 @@ risk: high
 
 ## Description
 
-Palaestra V1 replaces the original server for one use: a private Ballista free-for-all on Nuketown, with less delay and a web interface. This ticket is the root of the ticket tree. The PRD holds the full text, and the architecture spine holds the technical decisions.
+Palaestra V1 is an independent server that existing clients can join, for one use: a private Ballista free-for-all on Nuketown, with less delay and a web interface. This ticket is the root of the ticket tree. The PRD holds the full text, and the architecture spine holds the technical decisions.
 
 ## Outcome
 
