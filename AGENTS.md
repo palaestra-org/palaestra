@@ -99,7 +99,7 @@ Most directories do not exist yet. Create them only when the task needs them.
 - Game scripts and clip maps belong to Activision. The server reads them into
   memory at startup from the host's own copy of the game, mounted as a volume.
   Never bundle or distribute them.
-- Do not write code that decrypts game files: this waits for a legal review.
+- The project does not decrypt game files. Do not write code that does.
 - Never send stats commands to the client without an explicit decision from
   the maintainers.
 
@@ -113,8 +113,8 @@ Most directories do not exist yet. Create them only when the task needs them.
   in logs, terminal output or messages.
 - Decompiled or leaked code, debug symbols, and code translated from them.
 - Decryption keys of game files.
-- Code from gsc-tool (GPL). It was used only as a reference for formats;
-  reimplement from the format, never from its code.
+- Code from other projects, such as gsc-tool (GPL), unless its license allows
+  it here and a maintainer agrees.
 - Anything from private working folders outside this repository.
 
 ## Conduct
