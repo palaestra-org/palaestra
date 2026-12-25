@@ -115,7 +115,7 @@ flowchart LR
 
 The game server owns Match settings and Server settings, so it starts and runs without the management API. The management API reads and changes them through the server-API contract.
 
-V1 has no seam with Plutonium's services: a private server needs no Plutonium server key. Observed once: a client joined a server that Plutonium did not recognize. The key matters only for public listing, which is out of V1.
+V1 has no seam with Plutonium's services: a private server needs no Plutonium server key. The key matters only for public listing, which is out of V1.
 
 | Seam | What crosses | Owner of the other side |
 |---|---|---|
