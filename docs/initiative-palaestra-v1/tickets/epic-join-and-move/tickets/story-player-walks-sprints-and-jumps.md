@@ -45,7 +45,7 @@ A real player moves around Nuketown while the server simulates each input on the
 | E01-REQ-21 | Same case | One log line with slot number, distance and count | Integration test |
 | E01-REQ-55 | The same predefined inputs, run twice | The same state after every input, both times | Integration test on a synthetic world |
 | No tunnelling | Random inputs on synthetic boxes, ramps and stairs | The player never enters a solid | Unit test |
-| Known movements | Predefined inputs: walk, sprint, jump and fall on a flat floor and a ramp | The final position equals the one worked out from the original game's known speeds, gravity and jump height | Unit test |
+| Known movements | Predefined inputs: walk, sprint, jump and fall on a flat floor and a ramp | The final position equals the one worked out from the speeds, gravity and jump height measured in the game | Unit test |
 
 Verify: The maintainer walks, sprints and jumps once through both houses and the street; the log shows 0 position corrections.
 

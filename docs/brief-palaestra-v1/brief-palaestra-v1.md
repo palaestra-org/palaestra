@@ -2,10 +2,10 @@
 title: "Palaestra V1"
 template: brief
 label: "Product Brief"
-version: 1.4.0
+version: 1.5.0
 status: final
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-24"
 sources: []
 ---
 
@@ -21,11 +21,11 @@ V1 succeeds when a group of friends plays a whole evening on it without a proble
 
 ## Problem
 
-Hosting a private T6 server on Linux today means running the original Windows server through Wine. That setup is heavy and awkward to configure. Above all, it cannot go faster than the original engine allows.
+Hosting a private T6 server on Linux today means running the original Windows server through Wine. That setup is heavy and awkward to configure. Above all, it sends only 20 updates per second.
 
-**The original server is locked at 20 updates per second.** Its main loop advances the game by a fixed 50 ms per frame. Plutonium runs this loop unchanged. The client is not the limit: in our tests it accepted every rate from 20 to 1000 updates per second without an error.
+**The original server sends 20 updates per second.** The client is not the limit: in our tests it accepted every rate from 20 to 1000 updates per second without an error.
 
-**That lock costs display delay.** The client stays behind the server by about the interval between two updates, plus 5 ms. Measured with the real client:
+**That rate costs display delay.** The client stays behind the server by about the interval between two updates, plus 5 ms. Measured with the real client:
 
 | Updates per second | 20 | 60 | 100 | 125 |
 |---|---|---|---|---|
@@ -34,13 +34,11 @@ Hosting a private T6 server on Linux today means running the original Windows se
 
 These figures come from one player in a frozen world. They show the trend, not the delay of a full match. Players feel this delay most in a sniper match, where each duel depends on timing.
 
-**The original engine does all its work in one loop.** Scripts, physics and updates run together in each frame, so a faster rate would multiply the whole load. This design probably suited the weaker hosts of 2012, such as players' consoles (not verified). A server written today can run each part at its own pace.
-
 Some house rules also rest on trust. A group that plays without killstreaks has to rely on everyone remembering not to use them.
 
 ## Solution
 
-Palaestra replaces the whole server side:
+Palaestra is an independent server that existing clients can join. It brings:
 
 - **A game server** that runs the original game scripts and simulates the match itself. It decides where players are, what a shot hits and which rules apply.
 - **A web interface** where the host changes the match settings, manages the server and gives other people their own account.

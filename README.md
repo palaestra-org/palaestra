@@ -49,8 +49,8 @@ Palaestra is licensed under the [GNU Affero General Public License v3.0](LICENSE
 ## Disclaimer
 
 Palaestra is an independent community project. It is **not affiliated with,
-endorsed by, or sponsored by Activision Publishing, Inc.** or any of its
-subsidiaries or licensors. All trademarks and game names mentioned belong to their
-respective owners and are used here only to describe compatibility. Palaestra
-does not contain, distribute, or require any copyrighted game assets other than
-what players already own through their own copy of the game.
+endorsed by, or sponsored by Activision Publishing, Inc.**, any of its
+subsidiaries or licensors, or the Plutonium project. All trademarks and game names
+mentioned belong to their respective owners and are used here only to describe
+compatibility. Palaestra contains and distributes no game files. Hosts must supply
+them from their own lawfully acquired copy of the game.
