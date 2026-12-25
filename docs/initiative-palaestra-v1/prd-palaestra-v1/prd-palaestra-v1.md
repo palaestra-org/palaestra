@@ -2,10 +2,10 @@
 title: "Palaestra V1"
 template: prd
 label: "Initiative PRD"
-version: 1.7.0
+version: 1.8.0
 status: final
 created: "2026-12-21"
-updated: "2026-12-23"
+updated: "2026-12-24"
 sources:
   - ../../brief-palaestra-v1/brief-palaestra-v1.md
 ---
@@ -46,9 +46,9 @@ The maintainer grades V1 alone. Each key result has three bands: **Passable** is
 
 | ID | Measure | Today | Passable | Good | Excellent | How it is measured | Epics |
 |---|---|---|---|---|---|---|---|
-| **OKR-1 — Clean matches** | Consecutive full matches with no crash, no unexpected disconnect, no bug that interrupts play, and no server-caused freeze or state change without a cause that anyone noticed | — | 10 | 30 | 100 | Server logs, plus the maintainer's verdict after each match | E01, E02, E03, E04 |
-| **OKR-2 — Game feel** | Players' verdict on movement, shooting and hits; server position corrections during normal play | — | No difference reported; under 1 correction per player per hour | No difference reported; 0 corrections | — | Maintainer's verdict; correction counter in the server logs | E01, E02, E04 |
-| **OKR-3 — Rate held** | Share of network frames sent on time at the configured rate, all players connected; server-caused gaps between two updates to one player | 20 per second, fixed (original server) | 99 % at 60 per second, 0 gaps in the load test | 99.9 % at 60 per second, 0 gaps in the load test | 99.9 % at 125 per second with 18 players, 0 gaps in the load test | Server metric over each match; load test | E01, E02, E03 |
+| **OKR-1 — Clean matches** | Consecutive full matches with no crash, no unexpected disconnect, no bug that interrupts play, and no server-caused freeze or state change without a cause that anyone noticed | — | 10 | 30 | 100 | Server logs, plus the maintainer's verdict after each match | E01, E02, E03, E04, E05 |
+| **OKR-2 — Game feel** | Players' verdict on movement, shooting and hits; server position corrections during normal play | — | No difference reported; under 1 correction per player per hour | No difference reported; 0 corrections | — | Maintainer's verdict; correction counter in the server logs | E01, E02, E03, E04 |
+| **OKR-3 — Rate held** | Share of network frames sent on time at the configured rate, all players connected; server-caused gaps between two updates to one player | 20 per second, fixed (original server) | 99 % at 60 per second, 0 gaps in the load test | 99.9 % at 60 per second, 0 gaps in the load test | 99.9 % at 125 per second with 18 players, 0 gaps in the load test | Server metric over each match; load test | E01, E02, E03, E05 |
 | **OKR-4 — Display delay** | Median client display delay over the Internet | 81 ms | 60 ms or less | 48 ms or less | 39 ms or less | Same tool as the brief's rate tests | E01 |
 
 **How OKR-1 and OKR-3 are graded.** During a match, the server causes no freeze and no incoherence. Causes outside the server do not count: a player's own connection, a failure of the host's machine, a power cut.
@@ -65,7 +65,7 @@ The maintainer grades V1 alone. Each key result has three bands: **Passable** is
 
 | ID | Measure | Today | Passable | Good | Excellent | How it is measured | Epics |
 |---|---|---|---|---|---|---|---|
-| **OKR-5 — Install from docs** | A working server installed from the documentation alone | — | Succeeds, with at most 1 step not in the documentation | Succeeds with no step outside the documentation, in 30 min or less | 15 min or less | On a clean machine, an AI agent with no project context follows only the documentation, literally, and logs every step it does not cover. The documentation targets a reader who knows neither the domain nor the project and has no AI agent to install for them | E07 |
+| **OKR-5 — Install from docs** | A working server installed from the documentation alone | — | Succeeds, with at most 1 step not in the documentation | Succeeds with no step outside the documentation, in 30 min or less | 15 min or less | On a clean machine, an AI agent with no project context follows only the documentation, literally, and logs every step it does not cover. The documentation targets a reader who knows neither the domain nor the project and has no AI agent to install for them | E06, E07 |
 
 **Counter-metrics.**
 
@@ -189,7 +189,7 @@ flowchart LR
 - Owns CAP-3.
 - Delivers: the Ballista fires, the server computes hits including wall penetration, players die and respawn.
 - Done when: two players exchange shots and every kill matches what the original game would give.
-- Moves OKR-1, OKR-2.
+- Moves OKR-1, OKR-2, OKR-3.
 - Needs: E01.
 
 ### E03: Complete free-for-all match
@@ -197,7 +197,7 @@ flowchart LR
 - Owns CAP-4, CAP-5.
 - Delivers: start threshold, time and score limits, player classes (perks, equipment, tomahawk), killcam, blocked killstreaks, final score and next match. Closes the alpha.
 - Done when: a group plays a full match from join to final score, and the next match starts.
-- Moves OKR-1, OKR-2.
+- Moves OKR-1, OKR-2, OKR-3.
 - Needs: E02.
 
 ### E04: Cheat hardening
