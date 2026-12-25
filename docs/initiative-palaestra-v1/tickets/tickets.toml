@@ -39,7 +39,7 @@ after = [{ epic = 3, needs = "a complete match to protect" }]
 id = 5
 slug = "epic-web-administration"
 title = "Web administration"
-description = "Match settings and server settings changed from the web interface, applied at the next match; the list of connected players; server restart and kick."
+description = "Match settings and server settings changed from the web interface, applied at the next match; the live match, with its players, scores and time; server restart and kick."
 covers = ["CAP-7", "CAP-8"]
 okrs = ["OKR-1", "OKR-3"]
 after = [{ epic = 1, needs = "the gRPC service and the server settings" }, { epic = 3, needs = "the match settings" }]

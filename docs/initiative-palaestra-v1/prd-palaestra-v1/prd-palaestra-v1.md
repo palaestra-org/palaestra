@@ -2,10 +2,10 @@
 title: "Palaestra V1"
 template: prd
 label: "Initiative PRD"
-version: 1.7.0
+version: 1.8.0
 status: final
 created: "2026-12-21"
-updated: "2026-12-23"
+updated: "2026-12-24"
 sources:
   - ../../brief-palaestra-v1/brief-palaestra-v1.md
 ---
@@ -211,12 +211,13 @@ flowchart LR
 ### E05: Web administration
 
 - Owns CAP-7, CAP-8.
-- Delivers: match settings and server settings changed from the web interface, applied at the next match; the list of connected players; server restart and kick.
+- Delivers: match settings and server settings changed from the web interface, applied at the next match; the live match, with its players, scores and time; server restart and kick.
 - Done when: the host changes every V1 setting from the web interface and sees it applied at the next match, with no file edit.
 - Moves OKR-1, OKR-3.
 - Needs: E01 for server settings, E03 for match settings.
 
 Saved for this epic:
+- The live match shows the current match only. It stores nothing: statistics stay out of V1.
 - Password change during a match: the server checks the password only at join, so connected players stay and only new players need the new password.
 - Recent players refused because their client is not supported: the web interface shows them.
 - Kick should cost little: bring the player list up to the web interface. This is the maintainer's estimate from domain knowledge, not verified; unknowns may appear.
