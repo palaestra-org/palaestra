@@ -6,9 +6,9 @@ imports this file; keep a single source of truth here.
 ## Orientation
 
 Palaestra is an open-source dedicated server for T6 (Black Ops 2) that
-Plutonium clients can join. It is a ground-up rewrite in Rust: no Wine, no
-original server executable. It ships as Docker images. The project is at a
-very early stage.
+Plutonium clients can join. It is an independent server written in Rust: no
+Wine, no original server executable. It ships as Docker images. The project is
+at a very early stage.
 
 This is a monorepo:
 
@@ -88,14 +88,18 @@ Most directories do not exist yet. Create them only when the task needs them.
 
 - The Plutonium client is frozen: network compatibility must be bit-exact.
   Field tables, encodings and checksums must match what the client expects.
-- Write idiomatic Rust. Do not mirror the original engine's structure: the
-  original code is a specification of formats and behaviour, not a model to
-  copy.
+- Write idiomatic Rust with our own structure. Work only from written interface
+  notes (formats, field sizes, message order) and from measurements made in the
+  game. Each fact names its source.
+- Never open, copy or translate original, decompiled or leaked code, or debug
+  symbols, while writing Palaestra code. If the notes lack something, stop and
+  ask the maintainer.
 - Game logic runs through a GSC interpreter that executes the original
   scripts; engine builtins are reimplemented in Rust.
-- Game scripts and clip maps belong to Activision. The server extracts them at
-  startup from the fastfiles of the player's own installation, mounted as a
-  volume. Never bundle or distribute them.
+- Game scripts and clip maps belong to Activision. The server reads them into
+  memory at startup from the host's own copy of the game, mounted as a volume.
+  Never bundle or distribute them.
+- The project does not decrypt game files. Do not write code that does.
 - Never send stats commands to the client without an explicit decision from
   the maintainers.
 
@@ -107,9 +111,11 @@ Most directories do not exist yet. Create them only when the task needs them.
   checksums.
 - The Plutonium server key. Keep it in an untracked `.env`, and never print it
   in logs, terminal output or messages.
-- Code from gsc-tool (GPL). It was used only as a reference for formats;
-  reimplement from the format, never from its code.
-- Anything from the private sibling folders `research/`, `poc/` or `tools/`.
+- Decompiled or leaked code, debug symbols, and code translated from them.
+- Decryption keys of game files.
+- Code from other projects, such as gsc-tool (GPL), unless its license allows
+  it here and a maintainer agrees.
+- Anything from private working folders outside this repository.
 
 ## Conduct
 
