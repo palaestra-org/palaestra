@@ -28,7 +28,7 @@ sources:
 
 This document is for the maintainers, contributors and coding agents who build Palaestra V1. It builds on the [V1 product brief](../../brief-palaestra-v1/brief-palaestra-v1.md), which holds the full problem statement and the rate measurements.
 
-**Problem.** A private T6 server on Linux today runs the original Windows server under Wine. That setup is heavy to configure. The original engine is also locked at 20 updates per second, so the client displays the world about 59 ms late on a local network and 81 ms late over the Internet (brief measurements, one player, frozen world). Players feel this delay most in sniper matches, where each duel depends on timing. House rules such as "no killstreaks" rest on trust.
+**Problem.** A private T6 server on Linux today runs the original Windows server under Wine. That setup is heavy to configure. The original server also sends only 20 updates per second, so the client displays the world about 59 ms late on a local network and 81 ms late over the Internet (brief measurements, one player, frozen world). Players feel this delay most in sniper matches, where each duel depends on timing. House rules such as "no killstreaks" rest on trust.
 
 **What V1 is.** A dedicated server written in Rust that Plutonium clients join, runs a private Ballista free-for-all on Nuketown at 60 updates per second by default, and is configured from a web interface. It ships as Docker images. The host supplies the game files from their own installation.
 
@@ -76,7 +76,7 @@ The maintainer grades V1 alone. Each key result has three bands: **Passable** is
 
 **In V1** — as listed in the brief's [Scope](../../brief-palaestra-v1/brief-palaestra-v1.md#in-v1): Nuketown free-for-all from join to final score and next match; Ballista only; player classes with perks and equipment including the tomahawk; killcam (can be turned off); killstreaks blocked by the server; server-checked movement and server-computed hits, including wall penetration; cheat protection on movement, rate of fire, ammunition and client commands, with fixes for known exploits; update rate 60 per second by default, set by the host; custom-game match settings; administration (name, password, up to 18 slots, restart, kick); accounts with one administrator and one account per person; a change history; private server joined by address; Docker images and hosting documentation. The web interface is in English.
 
-**Later** — player progression (XP, rank, unlocks) written to the Plutonium profile, which needs an explicit maintainer decision on stats commands (see INV-5); killstreaks and their setting; automatic per-player rate; account permissions; bans, incident log, cheat detection; other weapons, maps, modes and map rotation; bots; statistics; public listing; web interface in other languages.
+**Later** — player progression (XP, rank, unlocks) written to the Plutonium profile, which needs Plutonium's written agreement and an explicit maintainer decision on stats commands (see INV-5); killstreaks and their setting; automatic per-player rate; account permissions; bans, incident log, cheat detection; other weapons, maps, modes and map rotation; bots; statistics; public listing; web interface in other languages.
 
 **Never** — Palaestra never ships game assets (see INV-2).
 
@@ -115,7 +115,7 @@ flowchart LR
 
 The game server owns Match settings and Server settings, so it starts and runs without the management API. The management API reads and changes them through the server-API contract.
 
-V1 has no seam with Plutonium's services: a private server needs no Plutonium server key. Observed once: a client joined a server that Plutonium did not recognize. The key matters only for public listing, which is out of V1.
+V1 has no seam with Plutonium's services: a private server needs no Plutonium server key. The key matters only for public listing, which is out of V1.
 
 | Seam | What crosses | Owner of the other side |
 |---|---|---|
@@ -244,7 +244,7 @@ Saved for this epic:
 | **OQ-1 — Rate rules** | Do Plutonium's rules allow a third-party server running above 20 updates per second? | Maintainer | Before any public release |
 | **OQ-2 — Update cost** | How large is an update in a live 18-player match, and what does it cost in bandwidth and server CPU? | E01, measured during the alpha | Before the 60 per second default is final |
 | **OQ-3 — Rate under real conditions** | How does the rate hold for real players at 50 to 150 ms of ping, with packet loss? | E01, measured during the alpha | Before automatic per-player rate is planned |
-| **OQ-4 — Player progression** | Should matches write XP, rank and unlocks to the Plutonium profile, and through which stats commands? | Maintainer | Before a version after V1 plans progression |
+| **OQ-4 — Player progression** | Should matches write XP, rank and unlocks to the Plutonium profile, and through which stats commands? Only with Plutonium's written agreement. | Maintainer | Before a version after V1 plans progression |
 | **OQ-5 — Display delay bands** | Do the OKR-4 bands, taken from one player in a frozen world, still hold with field data from real matches? Revise them if they cannot. | Maintainer | After the alpha |
 
 **Working agreement for story slicing.** The Product Owner (Sofia), the developer (Amelia) and the architect (Winston) slice each epic into stories together, so that the stories and the build do not drift apart.
