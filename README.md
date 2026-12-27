@@ -37,6 +37,10 @@ requests squash-merged into `main`, releases tagged from `main`. See
 [CONTRIBUTING.md](https://github.com/palaestra-org/.github/blob/main/CONTRIBUTING.md).
 **Never contribute game files**: the project contains no third-party game content.
 
+The server needs Rust, installed with [rustup](https://rustup.rs), and a C
+compiler such as GCC on Linux. Run its tests with `cargo test` in `server/`. They
+need no game file and no other service.
+
 The maintainers plan with the BMad Method, which is why the repository holds its
 files. We recommend its quick flow (`bmad-build`) for anything beyond a small
 fix: it plans, builds, reviews and checks the change. It is not required. With or
