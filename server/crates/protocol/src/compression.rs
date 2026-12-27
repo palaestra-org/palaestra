@@ -126,42 +126,78 @@ mod tests {
 
     #[test]
     fn codes_follow_one_another_low_bit_first() {
+        // Act
         // 00 is 100 and 01 is 10100, in the order they are sent.
-        assert_eq!(compress(&[0x00, 0x01]), [0x29]);
-        assert_eq!(decompress(&[0x29]), Ok(vec![0x00, 0x01]));
+        let compressed = compress(&[0x00, 0x01]);
+
+        // Assert
+        assert_eq!(compressed, [0x29]);
+    }
+
+    #[test]
+    fn codes_are_read_back_low_bit_first() {
+        // Act
+        let read = decompress(&[0x29]);
+
+        // Assert
+        assert_eq!(read, Ok(vec![0x00, 0x01]));
     }
 
     #[test]
     fn the_code_of_d5_is_11_bits_long() {
-        // 10111101101, then 5 bits of filling, which read as 06.
-        assert_eq!(compress(&[0xd5]), [0xbd, 0x05]);
-        assert_eq!(decompress(&[0xbd, 0x05]), Ok(vec![0xd5, 0x06]));
+        // Act
+        // 10111101101, then 5 bits of filling.
+        let compressed = compress(&[0xd5]);
+
+        // Assert
+        assert_eq!(compressed, [0xbd, 0x05]);
+    }
+
+    #[test]
+    fn the_filling_after_d5_is_read_as_06() {
+        // Act
+        let read = decompress(&[0xbd, 0x05]);
+
+        // Assert
+        assert_eq!(read, Ok(vec![0xd5, 0x06]));
     }
 
     #[test]
     fn the_bits_of_no_byte_are_refused() {
+        // Act
         // 10111101100: d5 with its last bit changed.
-        assert_eq!(decompress(&[0xbd, 0x01]), Err(UnknownCode));
+        let result = decompress(&[0xbd, 0x01]);
+
+        // Assert
+        assert_eq!(result, Err(UnknownCode));
     }
 
     #[test]
     fn a_code_cut_short_by_the_end_of_the_input_is_left_out() {
-        assert_eq!(decompress(&[0x29, 0xbd]), Ok(vec![0x00, 0x01]));
+        // Act
+        let read = decompress(&[0x29, 0xbd]);
+
+        // Assert
+        assert_eq!(read, Ok(vec![0x00, 0x01]));
     }
 
     #[test]
     fn one_value_of_11_bits_starts_with_no_code() {
+        // Act
         // A code of a wrong length, or one that hides another, changes this.
         let unused = LOOKUP.iter().filter(|(_, length)| *length == 0).count();
 
+        // Assert
         assert_eq!(unused, 1);
     }
 
     #[test]
     fn every_byte_is_read_back() {
         for byte in 0..=u8::MAX {
+            // Act
             let read = decompress(&compress(&[byte])).unwrap();
 
+            // Assert
             assert_eq!(read.first(), Some(&byte));
         }
     }
@@ -169,8 +205,10 @@ mod tests {
     proptest! {
         #[test]
         fn what_is_compressed_is_read_back(bytes in prop::collection::vec(any::<u8>(), 0..4000)) {
+            // Act
             let read = decompress(&compress(&bytes)).unwrap();
 
+            // Assert
             prop_assert!(read.starts_with(&bytes));
             // At most 7 bits of filling, and no code under 3 bits.
             prop_assert!(read.len() <= bytes.len() + 2);
@@ -178,7 +216,11 @@ mod tests {
 
         #[test]
         fn no_input_panics_or_grows_past_its_bound(bytes in prop::collection::vec(any::<u8>(), 0..2000)) {
-            if let Ok(read) = decompress(&bytes) {
+            // Act
+            let result = decompress(&bytes);
+
+            // Assert
+            if let Ok(read) = result {
                 prop_assert!(read.len() <= bytes.len() * 8 / 3);
             }
         }
