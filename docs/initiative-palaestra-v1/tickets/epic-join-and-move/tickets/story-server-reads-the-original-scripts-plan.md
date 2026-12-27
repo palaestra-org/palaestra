@@ -40,13 +40,14 @@ an invented example.
 
 - Short route although the change is over 100 lines with its tests: the
   format is small and the task asked for a light run.
-- 2026-12-27: `gamefiles` crate, its 8 tests (written before the code) and the
+- 2026-12-27: `gamefiles` crate, its tests (written before the code) and the
   contract written. Self-review found that CRLF line ends were accepted
   against the contract; fixed with a test case.
 - 2026-12-27, architect: layout `maps/<map>/map.ents`; map names limited to
   `a-z0-9_`; one LF or none after the last `}`; a small `MapObject` type
   with access by key.
-- Self-review only: no independent reviewer ran on this part.
+- An independent review ran afterwards. On this part, errors are now compared
+  with the path as the system displays it. The object list has 13 tests.
 - Left to do in this story: the compiled scripts and their report
   (rest of E01-REQ-10, E01-REQ-11), and the startup log in the `server`
   binary (E01-REQ-13, "keeps running").
