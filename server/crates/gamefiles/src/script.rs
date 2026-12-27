@@ -1,5 +1,6 @@
 //! Compiled scripts: their tables, and the scripts they lead to.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use std::path::Path;
@@ -130,7 +131,7 @@ fn is_script_name(name: &str) -> bool {
 
 /// The content of a script, or why it cannot be read.
 fn parse(bytes: &[u8]) -> Result<Script, &'static str> {
-    let file = Bytes(bytes);
+    let file = Bytes::new(bytes);
     if file.get(0, MAGIC.len())? != MAGIC {
         return Err("not a compiled script of the expected version");
     }
@@ -184,7 +185,7 @@ fn parse(bytes: &[u8]) -> Result<Script, &'static str> {
         file.get(entry, 4)?;
         let count = usize::from(file.u8(entry + 2)?);
         text_references.push(TextReference {
-            text: file.text(file.u16(entry)?)?.to_vec(),
+            text: file.copy(file.u16(entry)?)?,
             places: file.places(entry + 4, count, &code)?,
         });
         entry += 4 + 4 * count;
@@ -208,12 +209,25 @@ fn inside(code: &Range<usize>, place: usize) -> Result<usize, &'static str> {
 }
 
 /// The bytes of a file. Every read checks that the file holds it.
-struct Bytes<'a>(&'a [u8]);
+struct Bytes<'a> {
+    bytes: &'a [u8],
+    /// How many bytes of names and texts can still be copied out. Many entries
+    /// may point to one long text: without a limit, a small damaged file makes
+    /// the reader use a lot of memory.
+    copies_left: Cell<usize>,
+}
 
 impl<'a> Bytes<'a> {
+    fn new(bytes: &'a [u8]) -> Self {
+        Self {
+            bytes,
+            copies_left: Cell::new(bytes.len()),
+        }
+    }
+
     fn get(&self, at: usize, length: usize) -> Result<&'a [u8], &'static str> {
         at.checked_add(length)
-            .and_then(|end| self.0.get(at..end))
+            .and_then(|end| self.bytes.get(at..end))
             .ok_or("offset or count past the end of the file")
     }
 
@@ -237,14 +251,22 @@ impl<'a> Bytes<'a> {
 
     /// The bytes from `at` to the next zero byte.
     fn text(&self, at: usize) -> Result<&'a [u8], &'static str> {
-        let rest = self.get(at, self.0.len().saturating_sub(at))?;
+        let rest = self.get(at, self.bytes.len().saturating_sub(at))?;
         let end = rest.iter().position(|&byte| byte == 0);
         Ok(&rest[..end.ok_or("text without an end")?])
     }
 
+    /// A copy of the text at `at`, counted against what can be copied.
+    fn copy(&self, at: usize) -> Result<Vec<u8>, &'static str> {
+        let text = self.text(at)?;
+        let left = self.copies_left.get().checked_sub(text.len());
+        self.copies_left
+            .set(left.ok_or("more text than the file holds")?);
+        Ok(text.to_vec())
+    }
+
     fn name(&self, at: usize) -> Result<String, &'static str> {
-        let text = str::from_utf8(self.text(at)?).map_err(|_| "name that is not text")?;
-        Ok(text.to_owned())
+        String::from_utf8(self.copy(at)?).map_err(|_| "name that is not text")
     }
 
     /// The name of another script, which becomes part of a path.

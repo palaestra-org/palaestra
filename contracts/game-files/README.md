@@ -162,6 +162,8 @@ A file that breaks one of these rules is refused.
   always detected.
 - The code, every table and every text lie inside the file.
 - The first instruction of a function and every place lie inside the code.
+- The names and texts that the server reads are, added up, no longer than the
+  file.
 - A function name is UTF-8 text. A script name in a table is made of parts of
   `a-z`, `0-9` and `_`, joined by `/`. The name in an import may also be
   empty.

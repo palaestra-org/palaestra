@@ -513,3 +513,109 @@ fn a_good_script_with_wrong_bytes_never_crashes_the_reader() {
         let _ = read_scripts(&folder, &[MAIN]);
     }
 }
+
+/// Long enough for a few copies of it to be larger than a script.
+const LONG: &str = concat!(
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+);
+const LONG_TEXT: &[u8] = LONG.as_bytes();
+
+/// Makes `count` entries of `size` bytes use the name or text of the first one.
+/// Its offset is at `field` in the first entry.
+fn point_all_at_the_first(bytes: &mut [u8], field: usize, size: usize, count: usize) {
+    for n in 1..count {
+        bytes.copy_within(field..field + 2, field + size * n);
+    }
+}
+
+#[test]
+fn a_text_that_two_entries_share_is_read_for_both() {
+    // Arrange
+    let folder = common::empty_folder("script_shared_text");
+    let script = Invented {
+        texts: &[b"label", b""],
+        ..Invented::default()
+    };
+    let mut built = build(MAIN, &script);
+    point_all_at_the_first(&mut built.bytes, built.text_table, 8, 2);
+    write(&folder, MAIN, &built.bytes);
+
+    // Act
+    let result = read_script(&folder, MAIN);
+
+    // Assert
+    let texts = result.unwrap().text_references;
+    assert_eq!(texts[0].text, b"label");
+    assert_eq!(texts[1].text, b"label");
+}
+
+#[test]
+fn texts_that_add_up_to_more_than_the_script_are_an_error() {
+    // Arrange
+    let folder = common::empty_folder("script_text_copies");
+    let script = Invented {
+        texts: &[LONG_TEXT, b"", b"", b"", b"", b"", b"", b""],
+        ..Invented::default()
+    };
+    let mut built = build(MAIN, &script);
+    point_all_at_the_first(&mut built.bytes, built.text_table, 8, 8);
+    write(&folder, MAIN, &built.bytes);
+
+    // Act
+    let result = read_script(&folder, MAIN);
+
+    // Assert
+    let error = result.unwrap_err();
+    assert!(
+        matches!(
+            error,
+            Error::Invalid {
+                problem: "more text than the file holds",
+                ..
+            }
+        ),
+        "{error:?}"
+    );
+}
+
+#[test]
+fn names_that_add_up_to_more_than_the_script_are_an_error() {
+    // Arrange
+    let folder = common::empty_folder("script_name_copies");
+    let script = Invented {
+        functions: &[
+            (LONG, 0),
+            ("", 0),
+            ("", 0),
+            ("", 0),
+            ("", 0),
+            ("", 0),
+            ("", 0),
+            ("", 0),
+        ],
+        ..Invented::default()
+    };
+    let mut built = build(MAIN, &script);
+    // The offset of the name is at 8 in the 12 bytes of a function.
+    point_all_at_the_first(&mut built.bytes, built.function_table + 8, 12, 8);
+    write(&folder, MAIN, &built.bytes);
+
+    // Act
+    let result = read_script(&folder, MAIN);
+
+    // Assert
+    let error = result.unwrap_err();
+    assert!(
+        matches!(
+            error,
+            Error::Invalid {
+                problem: "more text than the file holds",
+                ..
+            }
+        ),
+        "{error:?}"
+    );
+}
