@@ -242,26 +242,29 @@ The page is almost black or almost white, with cool greys. Orange is the only br
 - In the light theme, `accent-ink` on `side` or `selected` is for icons and lines only, never for text.
 - In the light theme, `accent`, `orange-1` to `orange-3` and `steel-1` to `steel-2` are below 3 to 1 on `ground`. A bar therefore always shows its number in text.
 
-**shadcn/ui variables.** The style is Vega on Base UI (`base-vega`), with the `zinc` base colour. Its colours do not reach the screen: these tokens replace them.
+**shadcn/ui variables.** The style is Vega on Base UI (`base-vega`), with the `zinc` base colour. Its colours do not reach the screen: these tokens replace every one of them. A variable left out would keep its `zinc` value.
 
 | shadcn/ui variable | Token |
 |---|---|
 | `--background`, `--popover` | `ground` |
 | `--card`, `--secondary` | `raised` |
-| `--foreground`, `--card-foreground`, `--popover-foreground`, `--secondary-foreground`, `--accent-foreground` | `ink` |
+| `--foreground`, `--card-foreground`, `--popover-foreground`, `--secondary-foreground`, `--accent-foreground`, `--sidebar-foreground`, `--sidebar-accent-foreground` | `ink` |
 | `--muted` | `hover` |
 | `--muted-foreground` | `ink-2` |
 | `--accent`, `--sidebar-accent` | `selected` |
-| `--primary` | `accent` |
-| `--primary-foreground` | `on-accent` |
+| `--primary`, `--sidebar-primary` | `accent` |
+| `--primary-foreground`, `--sidebar-primary-foreground` | `on-accent` |
 | `--destructive` | `danger` |
 | `--border`, `--sidebar-border` | `line` |
 | `--input` | `edge` |
-| `--ring` | `accent-ink` |
+| `--ring`, `--sidebar-ring` | `accent-ink` |
 | `--sidebar` | `side` |
-| `--radius` | `{rounded.md}` |
+| `--radius-sm`, `--radius-md`, `--radius-lg` | `{rounded.sm}`, `{rounded.md}`, `{rounded.lg}` |
+| `--chart-1` to `--chart-5` | Removed: V1 has no chart |
 
 `--accent` in shadcn/ui is the background of a menu entry. It is not the orange of the brand.
+
+shadcn/ui computes its corner sizes from `--radius`, and its medium size is 0.8 times that value. Set the three sizes directly, or a button gets 4px instead of 5px.
 
 ## Typography
 
