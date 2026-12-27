@@ -376,6 +376,24 @@ fn each_missing_script_is_reported_by_its_name() {
 }
 
 #[test]
+fn a_script_that_cannot_be_read_is_an_error_and_not_a_missing_one() {
+    // Arrange
+    let folder = common::empty_folder("script_unreadable");
+    // A folder in the place of the script is there, and cannot be read.
+    fs::create_dir_all(script_file(&folder, MAIN)).unwrap();
+
+    // Act
+    let result = read_scripts(&folder, &[MAIN]);
+
+    // Assert
+    let error = result.expect_err("a folder in the place of a script");
+    assert!(
+        matches!(&error, Error::Unreadable { file, .. } if *file == script_file(&folder, MAIN)),
+        "{error:?}"
+    );
+}
+
+#[test]
 fn a_damaged_script_on_the_way_is_an_error_that_names_it() {
     // Arrange
     let folder = common::empty_folder("script_damaged_on_the_way");
