@@ -157,9 +157,10 @@ Most directories do not exist yet. Create them only when the task needs them.
 
 - Do not bypass, weaken or probe Plutonium's anti-cheat.
 - Check Plutonium's rules before listing a server publicly.
-- In code comments and docs, describe the format or the behaviour itself, and
-  mark what is assumed or unknown.
-- In reports to the maintainer, separate what was checked from what is assumed.
+- In code comments and docs, say what the code or the format does. Start a
+  guess with "Assumption:", and say when something is not known.
+- When you report to the maintainer, say what you checked and what you only
+  assume.
 - Remove containers, images and test files once they are no longer needed.
 
 ## Out of scope unless explicitly asked
