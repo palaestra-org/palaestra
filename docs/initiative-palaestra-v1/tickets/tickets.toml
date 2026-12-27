@@ -56,7 +56,7 @@ okrs = ["OKR-5"]
 id = 7
 slug = "epic-hosting"
 title = "Hosting"
-description = "Docker images, game files mounted from the host's installation, and documentation an outsider can install from."
+description = "Docker images, a converter that prepares the host's own game files, and documentation an outsider can install from."
 covers = ["CAP-11"]
 okrs = ["OKR-5"]
 after = [{ epic = 4, needs = "the hardened server" }, { epic = 5, needs = "the web administration" }, { epic = 6, needs = "the accounts and first visit" }]

@@ -2,7 +2,7 @@
 title: "Palaestra V1 — Architecture Spine"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.0
+version: 1.5.0
 status: final
 created: "2026-12-21"
 updated: "2026-12-27"
@@ -59,7 +59,9 @@ Palaestra has two independent parts. The **game server** simulates the match and
 ```mermaid
 flowchart LR
     Client[Plutonium client] <-->|game protocol, UDP| Server[Game server]
-    Files[(Host's game files)] -->|read-only mount| Server
+    Original[(Host's game files)] -->|read-only mount| Converter[Converter, runs once]
+    Converter --> Files[(Converted game files)]
+    Files -->|read-only mount| Server
     Server --- Settings[(Settings file)]
     Browser -->|HTTPS| Proxy[Caddy, or the host's own proxy]
     Proxy -->|HTTP, private| API[Management API]
@@ -72,7 +74,7 @@ flowchart LR
 | Match, players, current and next settings | Game server |
 | Accounts, sessions, change history | Management API |
 | Player class | Player's client |
-| Game files | Host |
+| Original and converted game files | Host |
 
 **Inside the game server**, code depends in one direction. A crate is Rust's unit of code; the compiler blocks any dependency that a crate does not declare.
 
@@ -81,7 +83,7 @@ flowchart TD
     server[server: binary, assembles everything] --> control[control: gRPC service, settings file]
     server --> protocol[protocol: messages, field tables, connections]
     server --> engine[engine: world, movement, hits, script builtins]
-    server --> fastfile[fastfile: game file reading]
+    server --> gamefiles[gamefiles: converted game file reading]
     engine --> gsc[gsc: script interpreter]
 ```
 
@@ -162,11 +164,12 @@ flowchart TD
 - **Rule:** The game server shall choose its field tables from the checksum that the client sends when it connects. IF the checksum matches no known tables, THEN the game server shall refuse the client with a clear message. The gRPC service shall expose recent refusals, and the web interface shall show them.
 - **Why:** the checksum changes only when the tables change, so a Plutonium update that leaves them alone keeps working.
 
-### AD-12 — Game files are read at startup
+### AD-12 — The server reads converted game files
 - **Binds:** E01, E07
-- **Prevents:** game assets that leave the host's installation (INV-2).
-- **Rule:** The game server shall read the game files at startup from a read-only mount and keep the result in memory. The game server shall write no extracted asset to disk. IF a required game file is missing or unreadable, THEN the game server shall start, answer gRPC, report the file and refuse players.
-- **Why:** a clear message helps the host more than a container that restarts in a loop. API and web tests can run the real game server without a game installation.
+- **Prevents:** game assets that leave the host's machines (INV-2), and stories built on different input files.
+- **Rule:** The game server shall read the converted game files at startup from a read-only mount and keep the result in memory. The game server shall never open the original game files. The game server shall write no game asset to disk. IF a required converted file is missing or unreadable, THEN the game server shall start, answer gRPC, report the file and refuse players.
+- **Input:** the converted game files are one folder with the scripts, the map's object list and the map's collision. The converter (AD-17) prepares it once, before the first start, from the host's own copy of the game. The repository describes the format of the folder (see [Contract index](#contract-index)), never its content.
+- **Why:** a clear message helps the host more than a container that restarts in a loop. API and web tests can run the real game server without a game installation. Opening the original files stays out of Palaestra's own code: the converter does it.
 
 ### AD-13 — HTTPS everywhere, plug and play second
 - **Binds:** E06, E07
@@ -209,6 +212,18 @@ flowchart TD
   - The web interface shall call routes only through one typed client.
   - A test shall fail WHEN a route that accepts input has no schema.
 - **Why:** a contract change breaks the build, not a running page. No code is generated.
+
+### AD-17 — The converter is packaged like a Linux distribution package
+- **Binds:** E07
+- **Prevents:** a copy of another project to maintain, and a host who runs a version that nobody checked.
+- **Rule:**
+  - The converter shall be an existing open-source tool, built from its source at one fixed commit, with the project's patches.
+  - `converter/` shall hold only the build recipe, the patches and their licence, which is the tool's licence.
+  - The default Compose file shall build the converter on the host's machine and run it once, before the game server.
+  - The converter shall run with no network access, the original game files read-only, and one writable folder for its output.
+  - The project shall publish no built converter and no copy of the tool's source.
+  - No story before E07 shall add the converter.
+- **Why:** the tool already exports the scripts, and a patch adds the collision. A fixed commit gives every host the version that the maintainer tested; an update is a deliberate change.
 
 ## Consistency conventions
 
@@ -260,8 +275,10 @@ Versions checked on 2026-12-22 against npm, crates.io, nodejs.org and endoflife.
 contracts/
   proto/          gRPC contract
   web-api/        shared TypeScript package
+  game-files/     format of the converted game files
 server/           Cargo workspace
-  crates/         protocol, fastfile, gsc, engine, control, server
+  crates/         protocol, gamefiles, gsc, engine, control, server
+converter/        build recipe and patches of the converter (E07)
 api/              NestJS
 webapp/           React
 docker/           images and Compose files
@@ -276,11 +293,12 @@ erDiagram
 
 A history entry keeps its author's name after the account is deleted.
 
-**Containers.** The default Compose file starts four containers on one host.
+**Containers.** The default Compose file starts four containers on one host, after a converter that runs once and stops (AD-17).
 
 | Container | Public port | Volume |
 |---|---|---|
-| Game server | Game port, UDP | Settings file; game files, read-only |
+| Game server | Game port, UDP | Settings file; converted game files, read-only |
+| Converter, runs once | None, no network | Original game files, read-only; converted game files |
 | Management API | None | None |
 | PostgreSQL | None | Database |
 | Caddy | 80 and 443, TCP | Certificates |
@@ -326,27 +344,29 @@ The limit means "the client has no data left". It is not a proven visible freeze
 | Contract | Status | Owning epic | Canonical path |
 |---|---|---|---|
 | Game server control (gRPC) | To create | E01 creates it with server settings; E03 and E05 extend it | `contracts/proto/` |
+| Converted game files: folder layout and file formats | To create | E01: story 2 describes the scripts and the object list, story 3 the collision | `contracts/game-files/` |
 | Web interface routes | To create | E06 creates it with accounts; E05 extends it | `contracts/web-api/` |
 
 ## Capability map
 
 | Epic | Location | Governed by |
 |---|---|---|
-| E01 Join and move | `protocol`, `fastfile`, `gsc`, `engine`, `control` | AD-1, AD-2, AD-5, AD-8 to AD-12 |
+| E01 Join and move | `protocol`, `gamefiles`, `gsc`, `engine`, `control` | AD-1, AD-2, AD-5, AD-8 to AD-12 |
 | E02 Shoot and kill | `engine` | AD-1, AD-8, AD-9, AD-10 |
 | E03 Complete free-for-all match | `gsc`, `engine`, `control` | AD-1, AD-2, AD-5, AD-8, AD-9, AD-10 |
 | E04 Cheat hardening | `protocol`, `engine` | AD-1, AD-8, AD-9, AD-10 |
 | E05 Web administration | `control`, `api/`, `webapp/`, `contracts/` | AD-2 to AD-7, AD-9 to AD-11, AD-14, AD-16 |
 | E06 Accounts and change history | `api/`, `webapp/`, `contracts/web-api/` | AD-2, AD-3, AD-4, AD-6, AD-13 to AD-16 |
-| E07 Hosting | `docker/`, documentation | AD-4, AD-5, AD-7, AD-12, AD-13, AD-15 |
+| E07 Hosting | `docker/`, `converter/`, documentation | AD-4, AD-5, AD-7, AD-12, AD-13, AD-15, AD-17 |
 
 ## Explicitly deferred decisions
 
 | Decision | Owner | Trigger |
 |---|---|---|
-| Game file formats, script interpreter design, field table storage and update procedure | E01 | First E01 stories |
+| Format of the converted game files, script interpreter design, field table storage and update procedure | E01 | First E01 stories |
 | How hits account for each player's delay | E02 | E02 design |
 | How the server records and replays the killcam | E03 | E03 design |
+| The tool's name and fixed commit, written with the recipe after a review of the parts it uses, and how it detects files that are already converted | E07 | E07 design |
 | Form library | E05 | First settings screen |
 | Session library, session limits, sign-in attempt limits | E06 | E06 design |
 | Compose mechanism that switches to external-proxy mode | E07 | E07 design |

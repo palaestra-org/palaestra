@@ -14,10 +14,11 @@ This is a monorepo:
 
 | Directory    | Content                                                        |
 |--------------|----------------------------------------------------------------|
-| `server/`    | Rust workspace: dedicated server, GSC virtual machine, fastfile reader |
+| `server/`    | Rust workspace: dedicated server, GSC virtual machine, converted game file reader |
+| `converter/` | build recipe and patches of the game file converter (E07)      |
 | `api/`       | management API (TypeScript, NestJS)                            |
 | `webapp/`    | web interface (TypeScript, React)                              |
-| `contracts/` | gRPC contract (server ↔ API), zod contract (API ↔ web interface) |
+| `contracts/` | gRPC contract (server ↔ API), zod contract (API ↔ web interface), format of the converted game files |
 | `docs/`      | specs, architecture, BMad planning artifacts and stories       |
 | `docker/`    | images and Compose files (server, API, PostgreSQL, Caddy)      |
 
@@ -128,17 +129,20 @@ Most directories do not exist yet. Create them only when the task needs them.
   ask the maintainer.
 - Game logic runs through a GSC interpreter that executes the original
   scripts; engine builtins are reimplemented in Rust.
-- Game scripts and clip maps belong to Activision. The server reads them into
-  memory at startup from the host's own copy of the game, mounted as a volume.
-  Never bundle or distribute them.
-- The project does not decrypt game files. Do not write code that does.
+- Game scripts and clip maps belong to Activision. The converter prepares them
+  from the host's own copy of the game (AD-17). The server reads the converted
+  files into memory at startup, from a mounted volume (AD-12). Never bundle or
+  distribute them, original or converted.
+- Palaestra's own code does not decrypt game files. Do not write code that does.
+  The converter is an existing open-source tool, built on the host's machine.
+  E07 adds it; no earlier task does.
 - Never send stats commands to the client without an explicit decision from
   the maintainers.
 
 ## Never commit or publish
 
 - Executables, DLLs and PDB files.
-- GSC dumps, fastfiles (`.ff`) or any other game asset.
+- GSC dumps, fastfiles (`.ff`), converted game files or any other game asset.
 - Packet captures (`.pcap`, `.pcapng`): they contain player xuids and account
   checksums.
 - The Plutonium server key. Keep it in an untracked `.env`, and never print it

@@ -29,12 +29,12 @@ The host sets the name, password, slots and update rate with a command-line clie
 - **E01-REQ-39 — Wrong password:** IF a player joins with a wrong password, THEN the game server shall refuse the player with a message that names the cause.
 - **E01-REQ-40 — Server full:** IF every configured slot is taken, THEN the game server shall refuse the next player with a message that names the cause.
 - **E01-REQ-41 — Recent refusals:** WHEN the host asks for recent refusals, the command-line client shall print the time and cause of each refusal.
-- **E01-REQ-56 — No game files:** IF a required game file is missing or unreadable, THEN the game server shall answer gRPC, report the file and refuse players.
+- **E01-REQ-56 — No game files:** IF a required converted game file is missing or unreadable, THEN the game server shall answer gRPC, report the file and refuse players.
 
 ## Invariants & Boundaries
 
 - Binding invariants: `INV-4` (private server), `INV-8` (settings apply at the next match)
-- Binding architecture decisions: `AD-2` (one gRPC service), `AD-5` (the game server owns its settings), `AD-6` (a history entry exists before the action), `AD-9` (one thread owns the world), `AD-10` (crate boundaries), `AD-11` (field tables chosen by checksum), `AD-12` (game files read at startup, in memory only)
+- Binding architecture decisions: `AD-2` (one gRPC service), `AD-5` (the game server owns its settings), `AD-6` (a history entry exists before the action), `AD-9` (one thread owns the world), `AD-10` (crate boundaries), `AD-11` (field tables chosen by checksum), `AD-12` (converted game files read at startup, in memory only)
 - Must not change: The join of story 1 for a client with the right password.
 
 ## Verification
@@ -50,7 +50,7 @@ The host sets the name, password, slots and update rate with a command-line clie
 | E01-REQ-39 | Wrong password | The real client shows the cause | Integration test, then a real client |
 | E01-REQ-40 | Slots set to 1; a second player joins | The real client shows that the server is full | Integration test, then a real client |
 | E01-REQ-41 | After the refusals above and one unknown checksum | Each refusal with its time and cause; no password | Integration test |
-| E01-REQ-56 | No game files mounted; then one damaged file | gRPC answers and names the file; players are refused | Integration test |
+| E01-REQ-56 | No converted game files mounted; then one damaged file | gRPC answers and names the file; players are refused | Integration test |
 | Interrupted write | Server killed 100 times while it saves | The file holds the old or the new settings, never a part | Integration test |
 | Contract check | A trial pull request that removes a field from the contract | The pipeline fails and names the field | Person on GitHub |
 
