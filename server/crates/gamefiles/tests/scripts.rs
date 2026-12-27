@@ -506,20 +506,22 @@ fn a_script_that_breaks_the_format_is_an_error() {
     }
 }
 
+/// Names that must not become part of a path.
+const BAD_SCRIPT_NAMES: [&str; 6] = [
+    "../invented",
+    "/invented",
+    "maps//invented",
+    "maps\\invented",
+    "maps/./invented",
+    "maps/invented.gsc",
+];
+
 #[test]
 fn a_script_that_names_a_file_outside_the_folder_is_an_error() {
     // Arrange
     let folder = common::empty_folder("script_leaves_folder");
 
-    for include in [
-        "../invented",
-        "/invented",
-        "maps//invented",
-        "maps\\invented",
-        "maps/./invented",
-        "maps/invented.gsc",
-        "",
-    ] {
+    for include in BAD_SCRIPT_NAMES.into_iter().chain([""]) {
         // Arrange
         let includes: &'static [&'static str] = Box::leak(Box::new([include]));
         let script = Invented {
@@ -534,6 +536,30 @@ fn a_script_that_names_a_file_outside_the_folder_is_an_error() {
 
         // Assert
         assert_invalid(&folder, result, include);
+    }
+}
+
+#[test]
+fn a_script_that_imports_from_a_file_outside_the_folder_is_an_error() {
+    // Arrange
+    let folder = common::empty_folder("script_import_leaves_folder");
+
+    // An empty name is not here: it means that no script is named.
+    for owner in BAD_SCRIPT_NAMES {
+        // Arrange
+        let imports: &'static [(&str, &str, usize)] = Box::leak(Box::new([("called", owner, 1)]));
+        let script = Invented {
+            imports,
+            ..Invented::default()
+        };
+
+        write(&folder, MAIN, &build(MAIN, &script).bytes);
+
+        // Act
+        let result = read_script(&folder, MAIN);
+
+        // Assert
+        assert_invalid(&folder, result, owner);
     }
 }
 
@@ -567,20 +593,28 @@ fn an_asked_name_that_could_leave_the_folder_is_refused() {
 fn an_error_never_shows_the_content_of_a_script() {
     // Arrange
     let folder = common::empty_folder("script_no_content_in_errors");
-    let script = Invented {
+    let in_include = Invented {
         includes: &["MARKER"],
         texts: &[(b"MARKER", 1)],
         ..Invented::default()
     };
-    write(&folder, MAIN, &build(MAIN, &script).bytes);
+    let in_import = Invented {
+        imports: &[("MARKER", "MARKER", 1)],
+        ..Invented::default()
+    };
 
-    // Act
-    let result = read_script(&folder, MAIN);
+    for script in [in_include, in_import] {
+        // Arrange
+        write(&folder, MAIN, &build(MAIN, &script).bytes);
 
-    // Assert
-    let error = result.unwrap_err();
-    let shown = format!("{error} {error:?}");
-    assert!(!shown.contains("MARKER"), "{shown}");
+        // Act
+        let result = read_script(&folder, MAIN);
+
+        // Assert
+        let error = result.unwrap_err();
+        let shown = format!("{error} {error:?}");
+        assert!(!shown.contains("MARKER"), "{shown}");
+    }
 }
 
 #[test]
