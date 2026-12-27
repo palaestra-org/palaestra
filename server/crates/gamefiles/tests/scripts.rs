@@ -619,3 +619,19 @@ fn names_that_add_up_to_more_than_the_script_are_an_error() {
         "{error:?}"
     );
 }
+
+#[test]
+fn a_missing_scripts_folder_is_an_error_that_names_it() {
+    // Arrange
+    let folder = common::empty_folder("script_no_scripts_folder");
+
+    // Act
+    let result = read_scripts(&folder, &[MAIN]);
+
+    // Assert
+    let error = result.expect_err("no scripts folder");
+    assert!(
+        matches!(&error, Error::Unreadable { file, .. } if *file == folder.join("scripts")),
+        "{error:?}"
+    );
+}

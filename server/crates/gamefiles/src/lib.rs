@@ -30,7 +30,7 @@ pub enum Error {
     MapName { map: String },
     /// The name cannot be the name of a script. No file was opened.
     ScriptName { name: String },
-    /// The file is missing, cannot be read or is not text.
+    /// A file or a folder is missing or cannot be read, or a file is not text.
     Unreadable { file: PathBuf, source: io::Error },
     /// The file does not follow its format, for example because it is cut.
     Invalid {

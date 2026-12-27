@@ -99,8 +99,14 @@ pub fn read_script(folder: &Path, name: &str) -> Result<Script, Error> {
 }
 
 /// Reads the `first` scripts and every script they include or call. A script
-/// with no file is listed as missing; a damaged one is an error.
+/// with no file is listed as missing; a damaged one is an error, and so is a
+/// converted folder with no readable `scripts` folder.
 pub fn read_scripts(folder: &Path, first: &[&str]) -> Result<Scripts, Error> {
+    // A wrong mount must not look like a list of scripts that are all missing.
+    let root = folder.join("scripts");
+    if let Err(source) = fs::read_dir(&root) {
+        return Err(Error::Unreadable { file: root, source });
+    }
     let mut scripts = Scripts::default();
     let mut to_read: Vec<String> = first.iter().map(|&name| name.to_owned()).collect();
 
