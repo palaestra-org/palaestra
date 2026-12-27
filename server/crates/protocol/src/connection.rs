@@ -409,18 +409,46 @@ mod tests {
     }
 
     #[test]
-    fn each_client_message_is_read_and_written() {
+    fn each_client_message_is_read() {
         for (bytes, message) in client_examples() {
-            assert_eq!(ClientMessage::read(bytes), Ok(message.clone()));
-            assert_eq!(message.to_bytes(), bytes);
+            // Act
+            let read = ClientMessage::read(bytes);
+
+            // Assert
+            assert_eq!(read, Ok(message));
         }
     }
 
     #[test]
-    fn each_server_message_is_read_and_written() {
+    fn each_client_message_is_written() {
+        for (bytes, message) in client_examples() {
+            // Act
+            let written = message.to_bytes();
+
+            // Assert
+            assert_eq!(written, bytes);
+        }
+    }
+
+    #[test]
+    fn each_server_message_is_read() {
         for (bytes, message) in server_examples() {
-            assert_eq!(ServerMessage::read(bytes), Ok(message.clone()));
-            assert_eq!(message.to_bytes(), bytes);
+            // Act
+            let read = ServerMessage::read(bytes);
+
+            // Assert
+            assert_eq!(read, Ok(message));
+        }
+    }
+
+    #[test]
+    fn each_server_message_is_written() {
+        for (bytes, message) in server_examples() {
+            // Act
+            let written = message.to_bytes();
+
+            // Assert
+            assert_eq!(written, bytes);
         }
     }
 
@@ -435,9 +463,15 @@ mod tests {
             (b"stats\x01\x34\x12\x02\x06", "stats"),
         ];
         for (content, name) in cases {
+            // Arrange
             let datagram = [&PREFIX[..], content].concat();
+
+            // Act
+            let result = ClientMessage::read(&datagram);
+
+            // Assert
             assert_eq!(
-                ClientMessage::read(&datagram),
+                result,
                 Err(ConnectionError::Malformed(name)),
                 "{}",
                 content.escape_ascii()
@@ -455,9 +489,15 @@ mod tests {
             (b"statresponse all", "statresponse"),
         ];
         for (content, name) in cases {
+            // Arrange
             let datagram = [&PREFIX[..], content].concat();
+
+            // Act
+            let result = ServerMessage::read(&datagram);
+
+            // Assert
             assert_eq!(
-                ServerMessage::read(&datagram),
+                result,
                 Err(ConnectionError::Malformed(name)),
                 "{}",
                 content.escape_ascii()
@@ -466,34 +506,45 @@ mod tests {
     }
 
     #[test]
-    fn a_datagram_that_is_no_message_of_the_sender_is_refused() {
-        assert_eq!(
-            ClientMessage::read(b"connectReq"),
-            Err(ConnectionError::NoPrefix)
-        );
-        // A message of the server, sent by a client.
-        assert_eq!(
-            ClientMessage::read(b"\xff\xff\xff\xffconnectResponse \"\""),
-            Err(ConnectionError::UnknownName)
-        );
+    fn a_datagram_without_the_prefix_is_refused() {
+        // Act
+        let result = ClientMessage::read(b"connectReq");
+
+        // Assert
+        assert_eq!(result, Err(ConnectionError::NoPrefix));
+    }
+
+    #[test]
+    fn a_message_of_the_server_sent_by_a_client_is_refused() {
+        // Act
+        let result = ClientMessage::read(b"\xff\xff\xff\xffconnectResponse \"\"");
+
+        // Assert
+        assert_eq!(result, Err(ConnectionError::UnknownName));
     }
 
     #[test]
     fn a_list_longer_than_the_limit_is_refused() {
+        // Arrange
         let list = "\\k\\v".repeat(MAX_PAIRS + 1);
         let datagram = [&PREFIX[..], format!("connect \"{list}\"").as_bytes()].concat();
 
-        assert_eq!(
-            ClientMessage::read(&datagram),
-            Err(ConnectionError::Malformed("connect"))
-        );
+        // Act
+        let result = ClientMessage::read(&datagram);
+
+        // Assert
+        assert_eq!(result, Err(ConnectionError::Malformed("connect")));
     }
 
     #[test]
     fn printing_a_message_shows_no_private_value() {
+        // Arrange
         let private = ["abcde", "dGlja2V0", "1234", "sesame", "tester", "abc"];
         for (_, message) in client_examples() {
+            // Act
             let printed = format!("{message:?}");
+
+            // Assert
             for value in private {
                 // As text, and as the list of bytes that `Debug` would print.
                 let bytes = format!("{:?}", value.as_bytes());
@@ -548,6 +599,7 @@ mod tests {
             (number, count) in any::<(u8, u8)>(),
             data in prop::collection::vec(any::<u8>(), 0..1_300),
         ) {
+            // Arrange
             let [unknown1, ticket, unknown2] = &words;
             let list = pairs.iter().map(|(key, value)| (&key[..], &value[..]));
             for message in [
@@ -564,8 +616,12 @@ mod tests {
                     data: Private(&data),
                 }),
             ] {
+                // Act
                 let written = message.to_bytes();
-                prop_assert_eq!(ClientMessage::read(&written), Ok(message));
+                let read = ClientMessage::read(&written);
+
+                // Assert
+                prop_assert_eq!(read, Ok(message));
             }
         }
 
@@ -577,6 +633,7 @@ mod tests {
             challenge in any::<i32>(),
             missing in any::<u64>(),
         ) {
+            // Arrange
             for message in [
                 ServerMessage::ConnectRes {
                     map: &map,
@@ -586,26 +643,33 @@ mod tests {
                 ServerMessage::ChallengeResponse { challenge },
                 ServerMessage::StatResponse { missing },
             ] {
+                // Act
                 let written = message.to_bytes();
-                prop_assert_eq!(ServerMessage::read(&written), Ok(message));
+                let read = ServerMessage::read(&written);
+
+                // Assert
+                prop_assert_eq!(read, Ok(message));
             }
         }
 
         // E01-REQ-08
         #[test]
         fn a_known_name_with_any_content_never_panics(datagram in datagrams()) {
+            // Act
             let _ = ClientMessage::read(&datagram);
             let _ = ServerMessage::read(&datagram);
         }
 
         #[test]
         fn random_bytes_never_panic(bytes in prop::collection::vec(any::<u8>(), 0..2_000)) {
+            // Act
             let _ = ClientMessage::read(&bytes);
             let _ = ServerMessage::read(&bytes);
         }
 
         #[test]
         fn a_truncated_message_never_panics(length in 0..100_usize) {
+            // Act
             for (bytes, _) in client_examples() {
                 let _ = ClientMessage::read(&bytes[..length.min(bytes.len())]);
             }
