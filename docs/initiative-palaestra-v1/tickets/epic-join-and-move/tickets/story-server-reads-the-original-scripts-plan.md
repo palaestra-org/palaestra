@@ -54,6 +54,10 @@ an invented example.
   (rest of E01-REQ-11; the instructions are not described yet), and the
   startup log in the `server` binary (E01-REQ-11, E01-REQ-13 "keeps
   running").
+- On the compiled scripts, the review found two defects, now corrected: the
+  copies of names and texts had no limit, and a missing `scripts` folder gave
+  an empty result. Tests were added where a broken reader still passed. The
+  compiled scripts have 23 tests.
 
 ## Verification
 
