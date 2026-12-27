@@ -38,7 +38,9 @@ requests squash-merged into `main`, releases tagged from `main`. See
 **Never contribute game files**: the project contains no third-party game content.
 
 The maintainers plan with the BMad Method, which is why the repository holds its
-files. You do not need it: code, tests and a clear pull request are enough.
+files. We recommend its quick flow (`bmad-build`) for anything beyond a small
+fix: it plans, builds, reviews and checks the change. It is not required. With or
+without it, fill in the pull request template: it is the record of your change.
 
 To report a security issue, see [SECURITY.md](https://github.com/palaestra-org/.github/blob/main/SECURITY.md).
 

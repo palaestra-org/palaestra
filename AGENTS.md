@@ -72,8 +72,10 @@ Most directories do not exist yet. Create them only when the task needs them.
   brief, PRD, epics and stories become archives.
 - **Do not copy a rule from one document to another.** Link to it, except where
   a ticket template needs the text.
-- **BMad is optional for contributors.** Never ask for a BMad document in the
-  review of a pull request.
+- **BMad is recommended for contributors, not required.** Suggest `bmad-build`
+  for anything beyond a small fix. Never block a pull request only because
+  it was built without BMad: the pull request template already asks for the
+  record of the change.
 
 ## Workflow
 
