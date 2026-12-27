@@ -4,9 +4,13 @@
 //! crate only reads: it writes nothing to disk. Its errors name the file and
 //! the line, never the content.
 
+mod script;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::{fmt, fs, io};
+
+pub use script::{Function, Import, Script, Scripts, TextReference, read_script, read_scripts};
 
 /// One object of a map: its keys and their values.
 #[derive(Debug)]
@@ -24,12 +28,15 @@ impl MapObject {
 pub enum Error {
     /// The name cannot be the name of a map. No file was opened.
     MapName { map: String },
+    /// The name cannot be the name of a script. No file was opened.
+    ScriptName { name: String },
     /// The file is missing, cannot be read or is not text.
     Unreadable { file: PathBuf, source: io::Error },
     /// The file does not follow its format, for example because it is cut.
     Invalid {
         file: PathBuf,
-        line: usize,
+        /// The wrong line, for a file made of lines.
+        line: Option<usize>,
         problem: &'static str,
     },
 }
@@ -38,6 +45,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::MapName { map } => write!(f, "invalid map name {map:?}"),
+            Self::ScriptName { name } => write!(f, "invalid script name {name:?}"),
             Self::Unreadable { file, source } => {
                 write!(f, "cannot read {}: {source}", file.display())
             }
@@ -45,7 +53,13 @@ impl fmt::Display for Error {
                 file,
                 line,
                 problem,
-            } => write!(f, "invalid {}, line {line}: {problem}", file.display()),
+            } => {
+                write!(f, "invalid {}", file.display())?;
+                if let Some(line) = line {
+                    write!(f, ", line {line}")?;
+                }
+                write!(f, ": {problem}")
+            }
         }
     }
 }
@@ -54,9 +68,7 @@ impl std::error::Error for Error {}
 
 /// Reads the object list of `map` from a converted folder, in file order.
 pub fn read_map_objects(folder: &Path, map: &str) -> Result<Vec<MapObject>, Error> {
-    // The name becomes part of a path: nothing that could leave the folder.
-    let allowed = |byte: u8| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'_');
-    if map.is_empty() || !map.bytes().all(allowed) {
+    if !is_name(map) {
         return Err(Error::MapName {
             map: map.to_owned(),
         });
@@ -68,9 +80,16 @@ pub fn read_map_objects(folder: &Path, map: &str) -> Result<Vec<MapObject>, Erro
     };
     parse_objects(&text).map_err(|(line, problem)| Error::Invalid {
         file,
-        line,
+        line: Some(line),
         problem,
     })
+}
+
+/// Whether `name` can be one part of a path in the folder: a name from a
+/// caller or from a file must not lead out of it.
+fn is_name(name: &str) -> bool {
+    let allowed = |byte: u8| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'_');
+    !name.is_empty() && name.bytes().all(allowed)
 }
 
 /// The objects of a list, or the number of the first wrong line and why.

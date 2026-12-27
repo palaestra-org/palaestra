@@ -47,9 +47,12 @@ an invented example.
   `a-z0-9_`; one LF or none after the last `}`; a small `MapObject` type
   with access by key.
 - Self-review only: no independent reviewer ran on this part.
-- Left to do in this story: the compiled scripts and their report
-  (rest of E01-REQ-10, E01-REQ-11), and the startup log in the `server`
-  binary (E01-REQ-13, "keeps running").
+- 2026-12-27, second part (second pull request): compiled scripts read and
+  followed from a first set, with counts and missing names.
+- Left to do in this story: the count of functions that cannot be decoded
+  (rest of E01-REQ-11; the instructions are not described yet), and the
+  startup log in the `server` binary (E01-REQ-11, E01-REQ-13 "keeps
+  running").
 
 ## Verification
 

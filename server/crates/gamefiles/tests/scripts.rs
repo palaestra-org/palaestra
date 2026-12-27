@@ -1,0 +1,452 @@
+//! Compiled scripts. Every script is invented and built here, after the format
+//! of `contracts/game-files/`.
+
+mod common;
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use gamefiles::{Error, Function, Import, TextReference, read_script, read_scripts};
+
+/// An invented script, turned into bytes by `build`.
+#[derive(Default)]
+struct Invented {
+    includes: &'static [&'static str],
+    /// Name and number of parameters.
+    functions: &'static [(&'static str, u8)],
+    /// Function, then the script that has it: empty when none does.
+    imports: &'static [(&'static str, &'static str)],
+    texts: &'static [&'static [u8]],
+}
+
+/// Where the parts of a built script are, to damage one of them.
+struct Built {
+    bytes: Vec<u8>,
+    code: usize,
+    include_table: usize,
+    function_table: usize,
+    import_table: usize,
+    text_table: usize,
+}
+
+const MAGIC: [u8; 8] = [0x80, b'G', b'S', b'C', 0x0d, 0x0a, 0x00, 0x06];
+
+fn put_u16(bytes: &mut [u8], at: usize, value: usize) {
+    bytes[at..at + 2].copy_from_slice(&u16::try_from(value).unwrap().to_le_bytes());
+}
+
+fn put_u32(bytes: &mut [u8], at: usize, value: usize) {
+    bytes[at..at + 4].copy_from_slice(&u32::try_from(value).unwrap().to_le_bytes());
+}
+
+fn push_u16(bytes: &mut Vec<u8>, value: usize) {
+    bytes.extend(u16::try_from(value).unwrap().to_le_bytes());
+}
+
+fn push_u32(bytes: &mut Vec<u8>, value: usize) {
+    bytes.extend(u32::try_from(value).unwrap().to_le_bytes());
+}
+
+fn push_text(bytes: &mut Vec<u8>, text: &[u8]) -> usize {
+    let at = bytes.len();
+    bytes.extend(text);
+    bytes.push(0);
+    at
+}
+
+/// Each function has 8 bytes of code. Import and text `n` are both used at
+/// byte 4 of the code of function 0.
+fn build(name: &str, script: &Invented) -> Built {
+    let mut bytes = vec![0; 64];
+    bytes[..8].copy_from_slice(&MAGIC);
+    push_text(&mut bytes, name.as_bytes());
+    let mut text = |text: &[u8]| push_text(&mut bytes, text);
+    let includes: Vec<_> = script.includes.iter().map(|i| text(i.as_bytes())).collect();
+    let functions: Vec<_> = script
+        .functions
+        .iter()
+        .map(|f| text(f.0.as_bytes()))
+        .collect();
+    let imports: Vec<_> = script
+        .imports
+        .iter()
+        .map(|i| (text(i.0.as_bytes()), text(i.1.as_bytes())))
+        .collect();
+    let texts: Vec<_> = script.texts.iter().map(|t| text(t)).collect();
+
+    let include_table = bytes.len();
+    for &at in &includes {
+        push_u32(&mut bytes, at);
+    }
+    bytes.resize(bytes.len().next_multiple_of(4), 0);
+    let code = bytes.len();
+    let code_size = 8 * functions.len().max(1);
+    bytes.resize(code + code_size, 0);
+    let place = code + 4;
+
+    let function_table = bytes.len();
+    for (n, (&at, function)) in functions.iter().zip(script.functions).enumerate() {
+        push_u32(&mut bytes, 0);
+        push_u32(&mut bytes, code + 8 * n);
+        push_u16(&mut bytes, at);
+        bytes.extend([function.1, 0]);
+    }
+    let import_table = bytes.len();
+    for &(function, owner) in &imports {
+        push_u16(&mut bytes, function);
+        push_u16(&mut bytes, owner);
+        push_u16(&mut bytes, 1);
+        bytes.extend([0, 1]);
+        push_u32(&mut bytes, place);
+    }
+    let text_table = bytes.len();
+    for &at in &texts {
+        push_u16(&mut bytes, at);
+        bytes.extend([1, 0]);
+        push_u32(&mut bytes, place);
+    }
+
+    let size = bytes.len();
+    for (at, value) in [
+        (12, include_table),
+        (16, size),
+        (20, code),
+        (24, text_table),
+        (28, function_table),
+        (32, import_table),
+        (36, size),
+        (40, size),
+        (44, code_size),
+    ] {
+        put_u32(&mut bytes, at, value);
+    }
+    put_u16(&mut bytes, 48, 64);
+    put_u16(&mut bytes, 50, texts.len());
+    put_u16(&mut bytes, 52, functions.len());
+    put_u16(&mut bytes, 54, imports.len());
+    bytes[60] = u8::try_from(includes.len()).unwrap();
+
+    Built {
+        bytes,
+        code,
+        include_table,
+        function_table,
+        import_table,
+        text_table,
+    }
+}
+
+const MAIN: &str = "maps/mp/invented_main.gsc";
+
+fn sample() -> Invented {
+    Invented {
+        includes: &["maps/mp/invented_include"],
+        functions: &[("first", 0), ("second", 2)],
+        imports: &[("elsewhere", "maps/mp/invented_other"), ("builtin", "")],
+        // A text used by the code may hold control characters.
+        texts: &[b"label", b"\x1b\x07"],
+    }
+}
+
+fn script_file(folder: &Path, name: &str) -> PathBuf {
+    folder.join("scripts").join(name)
+}
+
+fn write(folder: &Path, name: &str, bytes: &[u8]) {
+    let file = script_file(folder, name);
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    fs::write(file, bytes).unwrap();
+}
+
+fn assert_invalid(folder: &Path, bytes: &[u8], case: &str) {
+    write(folder, MAIN, bytes);
+
+    let error = read_script(folder, MAIN).expect_err(case);
+
+    assert!(
+        matches!(
+            &error,
+            Error::Invalid { file, line: None, .. } if *file == script_file(folder, MAIN)
+        ),
+        "{case}: {error:?}"
+    );
+    assert!(error.to_string().contains("invented_main.gsc"), "{case}");
+}
+
+#[test]
+fn a_script_gives_its_includes_functions_imports_and_text_references() {
+    let folder = common::empty_folder("script_parts");
+    let built = build(MAIN, &sample());
+    write(&folder, MAIN, &built.bytes);
+
+    let script = read_script(&folder, MAIN).unwrap();
+
+    let code = built.code;
+    assert_eq!(script.includes, ["maps/mp/invented_include"]);
+    assert_eq!(
+        script.functions,
+        [
+            Function {
+                name: "first".to_owned(),
+                code_offset: code,
+                parameters: 0
+            },
+            Function {
+                name: "second".to_owned(),
+                code_offset: code + 8,
+                parameters: 2
+            },
+        ]
+    );
+    assert_eq!(
+        script.imports,
+        [
+            Import {
+                function: "elsewhere".to_owned(),
+                script: Some("maps/mp/invented_other".to_owned()),
+                places: vec![code + 4],
+            },
+            Import {
+                function: "builtin".to_owned(),
+                script: None,
+                places: vec![code + 4],
+            },
+        ]
+    );
+    assert_eq!(
+        script.text_references,
+        [
+            TextReference {
+                text: b"label".to_vec(),
+                places: vec![code + 4],
+            },
+            TextReference {
+                text: b"\x1b\x07".to_vec(),
+                places: vec![code + 4],
+            },
+        ]
+    );
+}
+
+#[test]
+fn includes_and_imports_are_followed_from_the_first_scripts() {
+    let folder = common::empty_folder("script_follow");
+    let scripts = [
+        (MAIN, sample()),
+        (
+            "maps/mp/invented_include.gsc",
+            Invented {
+                functions: &[("included", 0)],
+                // Back to the first script: each one is read once.
+                imports: &[("first", "maps/mp/invented_main")],
+                ..Invented::default()
+            },
+        ),
+        (
+            "maps/mp/invented_other.gsc",
+            Invented {
+                functions: &[("elsewhere", 0)],
+                ..Invented::default()
+            },
+        ),
+        (
+            "maps/mp/invented_map.gsc",
+            Invented {
+                includes: &["maps/mp/invented_include"],
+                functions: &[("main", 0)],
+                ..Invented::default()
+            },
+        ),
+        (
+            "maps/mp/invented_unused.gsc",
+            Invented {
+                functions: &[("unused", 0)],
+                ..Invented::default()
+            },
+        ),
+    ];
+    for (name, script) in &scripts {
+        write(&folder, name, &build(name, script).bytes);
+    }
+
+    let read = read_scripts(&folder, &[MAIN, "maps/mp/invented_map.gsc"]).unwrap();
+
+    assert_eq!(read.script_count(), 4);
+    assert_eq!(read.function_count(), 5);
+    assert_eq!(read.missing().count(), 0);
+    assert!(read.get("maps/mp/invented_other.gsc").is_some());
+    assert!(read.get("maps/mp/invented_unused.gsc").is_none());
+}
+
+#[test]
+fn each_missing_script_is_reported_by_its_name() {
+    let folder = common::empty_folder("script_missing");
+    write(&folder, MAIN, &build(MAIN, &sample()).bytes);
+
+    let read = read_scripts(&folder, &[MAIN, "maps/mp/invented_map.gsc"]).unwrap();
+
+    assert_eq!(read.script_count(), 1);
+    assert_eq!(
+        read.missing().collect::<Vec<_>>(),
+        [
+            "maps/mp/invented_include.gsc",
+            "maps/mp/invented_map.gsc",
+            "maps/mp/invented_other.gsc",
+        ]
+    );
+}
+
+#[test]
+fn a_damaged_script_on_the_way_is_an_error_that_names_it() {
+    let folder = common::empty_folder("script_damaged_on_the_way");
+    write(&folder, MAIN, &build(MAIN, &sample()).bytes);
+    write(&folder, "maps/mp/invented_include.gsc", b"not a script");
+
+    let error = read_scripts(&folder, &[MAIN]).unwrap_err();
+
+    assert!(error.to_string().contains("invented_include.gsc"));
+}
+
+#[test]
+fn a_script_cut_anywhere_is_an_error() {
+    let folder = common::empty_folder("script_cut");
+    let bytes = build(MAIN, &sample()).bytes;
+
+    for length in 0..bytes.len() {
+        assert_invalid(&folder, &bytes[..length], &format!("cut after {length}"));
+    }
+}
+
+#[test]
+fn a_script_that_breaks_the_format_is_an_error() {
+    let folder = common::empty_folder("script_broken");
+    let built = build(MAIN, &sample());
+    let end = built.bytes.len();
+    let broken = |change: &dyn Fn(&mut Vec<u8>)| {
+        let mut bytes = built.bytes.clone();
+        change(&mut bytes);
+        bytes
+    };
+    // The offset of the text of the first include.
+    let include_name = built.include_table;
+
+    let cases = [
+        ("other magic", broken(&|b| b[7] = 7)),
+        ("bytes after the end", broken(&|b| b.push(0))),
+        ("include table outside", broken(&|b| put_u32(b, 12, end))),
+        ("text table outside", broken(&|b| put_u32(b, 24, end))),
+        ("function table outside", broken(&|b| put_u32(b, 28, end))),
+        ("import table outside", broken(&|b| put_u32(b, 32, end))),
+        ("code outside", broken(&|b| put_u32(b, 44, end))),
+        ("too many functions", broken(&|b| put_u16(b, 52, 1000))),
+        ("name outside", broken(&|b| put_u32(b, include_name, end))),
+        (
+            "name without end",
+            broken(&|b| {
+                b[end - 1] = b'a';
+                put_u32(b, include_name, end - 1);
+            }),
+        ),
+        (
+            "function outside the code",
+            broken(&|b| put_u32(b, built.function_table + 4, 0)),
+        ),
+        (
+            "import used outside the code",
+            broken(&|b| put_u32(b, built.import_table + 8, end)),
+        ),
+        (
+            "text used outside the code",
+            broken(&|b| put_u32(b, built.text_table + 4, 0)),
+        ),
+    ];
+
+    for (case, bytes) in cases {
+        assert_invalid(&folder, &bytes, case);
+    }
+}
+
+#[test]
+fn a_script_that_names_a_file_outside_the_folder_is_an_error() {
+    let folder = common::empty_folder("script_leaves_folder");
+
+    for include in [
+        "../invented",
+        "/invented",
+        "maps//invented",
+        "maps\\invented",
+        "maps/./invented",
+        "maps/invented.gsc",
+        "",
+    ] {
+        let includes: &'static [&'static str] = Box::leak(Box::new([include]));
+        let script = Invented {
+            includes,
+            ..Invented::default()
+        };
+
+        assert_invalid(&folder, &build(MAIN, &script).bytes, include);
+    }
+}
+
+#[test]
+fn an_asked_name_that_could_leave_the_folder_is_refused() {
+    let folder = common::empty_folder("script_asked_name");
+    write(&folder, MAIN, &build(MAIN, &sample()).bytes);
+
+    for name in [
+        "",
+        ".gsc",
+        "../invented.gsc",
+        "/maps/mp/invented_main.gsc",
+        "maps/mp/../mp/invented_main.gsc",
+        "maps/mp/invented_main",
+    ] {
+        let error = read_scripts(&folder, &[name]).expect_err(name);
+
+        assert!(
+            matches!(&error, Error::ScriptName { name: refused } if refused == name),
+            "{name:?}: {error:?}"
+        );
+    }
+}
+
+#[test]
+fn an_error_never_shows_the_content_of_a_script() {
+    let folder = common::empty_folder("script_no_content_in_errors");
+    let script = Invented {
+        includes: &["MARKER"],
+        texts: &[b"MARKER"],
+        ..Invented::default()
+    };
+    write(&folder, MAIN, &build(MAIN, &script).bytes);
+
+    let error = read_script(&folder, MAIN).unwrap_err();
+
+    let shown = format!("{error} {error:?}");
+    assert!(!shown.contains("MARKER"), "{shown}");
+}
+
+#[test]
+fn damaged_scripts_never_crash_the_reader() {
+    let folder = common::empty_folder("script_damaged_data");
+    let bytes = build(MAIN, &sample()).bytes;
+    let mut random = common::Random::new();
+
+    for _ in 0..2000 {
+        let noise: Vec<u8> = (0..random.below(200))
+            .map(|_| random.below(256) as u8)
+            .collect();
+        write(&folder, MAIN, &noise);
+        let _ = read_scripts(&folder, &[MAIN]);
+
+        // A few wrong bytes in a good script reach further than plain noise.
+        let mut damaged = bytes.clone();
+        for _ in 0..=random.below(4) {
+            let position = random.below(damaged.len());
+            damaged[position] = random.below(256) as u8;
+        }
+        write(&folder, MAIN, &damaged);
+        let _ = read_scripts(&folder, &[MAIN]);
+    }
+}
