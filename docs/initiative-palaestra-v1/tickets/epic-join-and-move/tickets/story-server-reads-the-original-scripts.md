@@ -31,7 +31,7 @@ The server opens the host's converted game files and finds every script and map 
 - Binding invariants: `INV-2` (no game assets shipped)
 - Binding architecture decisions: `AD-10` (crate boundaries), `AD-12` (converted game files read at startup, in memory only)
 - Must not change: The host's converted game files: the mount is read-only.
-- Must not add: code that opens or decrypts the original game files, the tool that converts them, or a link to that tool.
+- Must not add: code that opens or decrypts the original game files, or the converter, which belongs to E07 (AD-17).
 
 ## Verification
 
@@ -53,7 +53,7 @@ Verify: With a real converted folder mounted read-only, the startup log gives th
 
 ## Notes
 
-- Decision (2026-12-27): the block of 2026-12-24 is lifted. The server reads a folder that is already converted (AD-12), and the project still does not decrypt game files.
+- Decision (2026-12-27): the block of 2026-12-24 is lifted. The server reads a folder that is already converted (AD-12). Palaestra's own code still never decrypts game files; E07 adds the converter (AD-17).
 - Decision (2026-12-27): this story describes the folder layout, the scripts and the object list in `contracts/game-files/`, with no game content. Before it starts, the maintainer supplies a converted folder and its format notes, outside the repository. If they are missing, stop and ask.
 - Decision (2026-12-22): the map's object list is read here, not in story 3, because the scripts look for spawn points as soon as they start. Story 6 can then start without story 3.
 - Assumption: the object list can be read without decoding the collision. If not, it moves to story 3, and story 6 adds 3 to its `after`.

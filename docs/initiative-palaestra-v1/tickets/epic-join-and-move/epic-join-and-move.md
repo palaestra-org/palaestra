@@ -203,7 +203,7 @@ Each story was challenged from the developer's view (size, testable criteria, ne
 - Non-goal: start threshold setting, time and score limits, perks, equipment, killcam and next match; owner: E03.
 - Non-goal: forged input timing and forged client commands, beyond a false position; owner: E04.
 - Non-goal: web interface, player list, restart and kick; owner: E05.
-- Non-goal: the tool that converts the game files, a script that runs it or a link to it; owner: the maintainer, before E07 (PRD, OQ-6).
+- Non-goal: the converter that prepares the game files (AD-17); owner: E07.
 - Non-goal: published Docker images and hosting documentation; owner: E07.
 - Touch point: gRPC contract — created here with the server settings; extended by E03 and E05.
 

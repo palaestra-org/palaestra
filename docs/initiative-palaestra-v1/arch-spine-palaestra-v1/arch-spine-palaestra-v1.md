@@ -59,7 +59,8 @@ Palaestra has two independent parts. The **game server** simulates the match and
 ```mermaid
 flowchart LR
     Client[Plutonium client] <-->|game protocol, UDP| Server[Game server]
-    Tool[Separate tool, run by the host] --> Files[(Converted game files)]
+    Original[(Host's game files)] -->|read-only mount| Converter[Converter, runs once]
+    Converter --> Files[(Converted game files)]
     Files -->|read-only mount| Server
     Server --- Settings[(Settings file)]
     Browser -->|HTTPS| Proxy[Caddy, or the host's own proxy]
@@ -167,8 +168,8 @@ flowchart TD
 - **Binds:** E01, E07
 - **Prevents:** game assets that leave the host's machines (INV-2), and stories built on different input files.
 - **Rule:** The game server shall read the converted game files at startup from a read-only mount and keep the result in memory. The game server shall never open the original game files. The game server shall write no game asset to disk. IF a required converted file is missing or unreadable, THEN the game server shall start, answer gRPC, report the file and refuse players.
-- **Input:** the converted game files are one folder with the scripts, the map's object list and the map's collision. The host prepares it once, before the first start, with a separate tool and their own copy of the game. The repository describes the format of the folder (see [Contract index](#contract-index)), never its content.
-- **Why:** a clear message helps the host more than a container that restarts in a loop. API and web tests can run the real game server without a game installation. The project does not decrypt game files, so the server starts from files that are already converted.
+- **Input:** the converted game files are one folder with the scripts, the map's object list and the map's collision. The converter (AD-17) prepares it once, before the first start, from the host's own copy of the game. The repository describes the format of the folder (see [Contract index](#contract-index)), never its content.
+- **Why:** a clear message helps the host more than a container that restarts in a loop. API and web tests can run the real game server without a game installation. Opening the original files stays out of Palaestra's own code: the converter does it.
 
 ### AD-13 — HTTPS everywhere, plug and play second
 - **Binds:** E06, E07
@@ -211,6 +212,18 @@ flowchart TD
   - The web interface shall call routes only through one typed client.
   - A test shall fail WHEN a route that accepts input has no schema.
 - **Why:** a contract change breaks the build, not a running page. No code is generated.
+
+### AD-17 — The converter is packaged like a Linux distribution package
+- **Binds:** E07
+- **Prevents:** a copy of another project to maintain, and a host who runs a version that nobody checked.
+- **Rule:**
+  - The converter shall be an existing open-source tool, built from its source at one fixed commit, with the project's patches.
+  - `converter/` shall hold only the build recipe, the patches and their licence, which is the tool's licence.
+  - The default Compose file shall build the converter on the host's machine and run it once, before the game server.
+  - The converter shall run with no network access, the original game files read-only, and one writable folder for its output.
+  - The project shall publish no built converter and no copy of the tool's source.
+  - No story before E07 shall add the converter.
+- **Why:** the tool already exports the scripts, and a patch adds the collision. A fixed commit gives every host the version that the maintainer tested; an update is a deliberate change.
 
 ## Consistency conventions
 
@@ -265,6 +278,7 @@ contracts/
   game-files/     format of the converted game files
 server/           Cargo workspace
   crates/         protocol, gamefiles, gsc, engine, control, server
+converter/        build recipe and patches of the converter (E07)
 api/              NestJS
 webapp/           React
 docker/           images and Compose files
@@ -279,11 +293,12 @@ erDiagram
 
 A history entry keeps its author's name after the account is deleted.
 
-**Containers.** The default Compose file starts four containers on one host.
+**Containers.** The default Compose file starts four containers on one host, after a converter that runs once and stops (AD-17).
 
 | Container | Public port | Volume |
 |---|---|---|
 | Game server | Game port, UDP | Settings file; converted game files, read-only |
+| Converter, runs once | None, no network | Original game files, read-only; converted game files |
 | Management API | None | None |
 | PostgreSQL | None | Database |
 | Caddy | 80 and 443, TCP | Certificates |
@@ -342,7 +357,7 @@ The limit means "the client has no data left". It is not a proven visible freeze
 | E04 Cheat hardening | `protocol`, `engine` | AD-1, AD-8, AD-9, AD-10 |
 | E05 Web administration | `control`, `api/`, `webapp/`, `contracts/` | AD-2 to AD-7, AD-9 to AD-11, AD-14, AD-16 |
 | E06 Accounts and change history | `api/`, `webapp/`, `contracts/web-api/` | AD-2, AD-3, AD-4, AD-6, AD-13 to AD-16 |
-| E07 Hosting | `docker/`, documentation | AD-4, AD-5, AD-7, AD-12, AD-13, AD-15 |
+| E07 Hosting | `docker/`, `converter/`, documentation | AD-4, AD-5, AD-7, AD-12, AD-13, AD-15, AD-17 |
 
 ## Explicitly deferred decisions
 
@@ -351,7 +366,7 @@ The limit means "the client has no data left". It is not a proven visible freeze
 | Format of the converted game files, script interpreter design, field table storage and update procedure | E01 | First E01 stories |
 | How hits account for each player's delay | E02 | E02 design |
 | How the server records and replays the killcam | E03 | E03 design |
-| How a host gets the tool that converts the game files, and whether this repository points to it. Until then, no story adds the tool, a script that runs it or a link to it | Maintainer | E07 design |
+| The tool's name and fixed commit, written with the recipe after a review of the parts it uses, and how it detects files that are already converted | E07 | E07 design |
 | Form library | E05 | First settings screen |
 | Session library, session limits, sign-in attempt limits | E06 | E06 design |
 | Compose mechanism that switches to external-proxy mode | E07 | E07 design |

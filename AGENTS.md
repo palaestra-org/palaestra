@@ -15,6 +15,7 @@ This is a monorepo:
 | Directory    | Content                                                        |
 |--------------|----------------------------------------------------------------|
 | `server/`    | Rust workspace: dedicated server, GSC virtual machine, converted game file reader |
+| `converter/` | build recipe and patches of the game file converter (E07)      |
 | `api/`       | management API (TypeScript, NestJS)                            |
 | `webapp/`    | web interface (TypeScript, React)                              |
 | `contracts/` | gRPC contract (server ↔ API), zod contract (API ↔ web interface), format of the converted game files |
@@ -128,11 +129,13 @@ Most directories do not exist yet. Create them only when the task needs them.
   ask the maintainer.
 - Game logic runs through a GSC interpreter that executes the original
   scripts; engine builtins are reimplemented in Rust.
-- Game scripts and clip maps belong to Activision. The host converts them from
-  their own copy of the game with a separate tool. The server reads the
-  converted files into memory at startup, from a mounted volume (AD-12). Never
-  bundle or distribute them, original or converted.
-- The project does not decrypt game files. Do not write code that does.
+- Game scripts and clip maps belong to Activision. The converter prepares them
+  from the host's own copy of the game (AD-17). The server reads the converted
+  files into memory at startup, from a mounted volume (AD-12). Never bundle or
+  distribute them, original or converted.
+- Palaestra's own code does not decrypt game files. Do not write code that does.
+  The converter is an existing open-source tool, built on the host's machine.
+  E07 adds it; no earlier task does.
 - Never send stats commands to the client without an explicit decision from
   the maintainers.
 

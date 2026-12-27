@@ -30,7 +30,7 @@ The server reads the map's collision from the converted game files, finds where 
 - Binding invariants: `INV-2` (no game assets shipped)
 - Binding architecture decisions: `AD-10` (crate boundaries), `AD-12` (converted game files read at startup, in memory only)
 - Must not change: The scripts and the object list that story 2 reads.
-- Must not add: code that opens or decrypts the original game files, the tool that converts them, or a link to that tool.
+- Must not add: code that opens or decrypts the original game files, or the converter, which belongs to E07 (AD-17).
 
 ## Verification
 

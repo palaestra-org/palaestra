@@ -42,7 +42,7 @@ A group of friends plays a whole evening on Palaestra without a problem, and a s
 | CAP-8 | Server administration: The live match, restart and kick from the web interface | E05 | OKR-1 |
 | CAP-9 | Accounts: Administrator created at first visit; one account per person | E06 | OKR-5 |
 | CAP-10 | Change history: Who changed what, and when | E06 | — |
-| CAP-11 | Hosting: Docker images, converted game files mounted, installation documentation | E07 | OKR-5 |
+| CAP-11 | Hosting: Docker images, conversion of the host's game files, installation documentation | E07 | OKR-5 |
 
 ## Invariants
 
@@ -65,7 +65,7 @@ A group of friends plays a whole evening on Palaestra without a problem, and a s
 
 - Non-goal: killstreaks, other weapons, maps and modes, bots, statistics, bans, account permissions and public listing. The PRD's Later list is complete.
 - Touch point: Plutonium client — frozen, outside the project; owner: E01.
-- Touch point: converted game files, prepared by the host from their own installation — read-only; owner: E01, then E07 for their documentation.
+- Touch point: converted game files — read-only; owner: E01 for their format, E07 for the converter that prepares them.
 
 ## References
 
