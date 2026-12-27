@@ -14,9 +14,11 @@ struct Invented {
     includes: &'static [&'static str],
     /// Name and number of parameters.
     functions: &'static [(&'static str, u8)],
-    /// Function, then the script that has it: empty when none does.
-    imports: &'static [(&'static str, &'static str)],
-    texts: &'static [&'static [u8]],
+    /// Function, the script that has it (empty when none does) and the number
+    /// of places that use it.
+    imports: &'static [(&'static str, &'static str, usize)],
+    /// Text and number of places that use it.
+    texts: &'static [(&'static [u8], usize)],
 }
 
 /// Where the parts of a built script are, to damage one of them.
@@ -54,8 +56,8 @@ fn push_text(bytes: &mut Vec<u8>, text: &[u8]) -> usize {
     at
 }
 
-/// Each function has 8 bytes of code. Import and text `n` are both used at
-/// byte 4 of the code of function 0.
+/// Each function has 8 bytes of code. The places of an import or of a text are
+/// the bytes from byte 4 of the code of function 0 on: at most 4.
 fn build(name: &str, script: &Invented) -> Built {
     let mut bytes = vec![0; 64];
     bytes[..8].copy_from_slice(&MAGIC);
@@ -72,7 +74,7 @@ fn build(name: &str, script: &Invented) -> Built {
         .iter()
         .map(|i| (text(i.0.as_bytes()), text(i.1.as_bytes())))
         .collect();
-    let texts: Vec<_> = script.texts.iter().map(|t| text(t)).collect();
+    let texts: Vec<_> = script.texts.iter().map(|t| text(t.0)).collect();
 
     let include_table = bytes.len();
     for &at in &includes {
@@ -92,18 +94,22 @@ fn build(name: &str, script: &Invented) -> Built {
         bytes.extend([function.1, 0]);
     }
     let import_table = bytes.len();
-    for &(function, owner) in &imports {
+    for (&(function, owner), import) in imports.iter().zip(script.imports) {
         push_u16(&mut bytes, function);
         push_u16(&mut bytes, owner);
-        push_u16(&mut bytes, 1);
+        push_u16(&mut bytes, import.2);
         bytes.extend([0, 1]);
-        push_u32(&mut bytes, place);
+        for n in 0..import.2 {
+            push_u32(&mut bytes, place + n);
+        }
     }
     let text_table = bytes.len();
-    for &at in &texts {
+    for (&at, text) in texts.iter().zip(script.texts) {
         push_u16(&mut bytes, at);
-        bytes.extend([1, 0]);
-        push_u32(&mut bytes, place);
+        bytes.extend([u8::try_from(text.1).unwrap(), 0]);
+        for n in 0..text.1 {
+            push_u32(&mut bytes, place + n);
+        }
     }
 
     let size = bytes.len();
@@ -142,9 +148,12 @@ fn sample() -> Invented {
     Invented {
         includes: &["maps/mp/invented_include"],
         functions: &[("first", 0), ("second", 2)],
-        imports: &[("elsewhere", "maps/mp/invented_other"), ("builtin", "")],
+        imports: &[
+            ("elsewhere", "maps/mp/invented_other", 1),
+            ("builtin", "", 1),
+        ],
         // A text used by the code may hold control characters.
-        texts: &[b"label", b"\x1b\x07"],
+        texts: &[(b"label", 1), (b"\x1b\x07", 1)],
     }
 }
 
@@ -231,6 +240,63 @@ fn a_script_gives_its_includes_functions_imports_and_text_references() {
 }
 
 #[test]
+fn imports_and_texts_with_several_places_or_none_are_all_read() {
+    // Arrange
+    let folder = common::empty_folder("script_places");
+    let script = Invented {
+        imports: &[
+            ("none", "", 0),
+            ("two", "", 2),
+            ("three", "", 3),
+            ("last", "", 1),
+        ],
+        texts: &[(b"none", 0), (b"two", 2), (b"three", 3), (b"last", 1)],
+        ..Invented::default()
+    };
+    let built = build(MAIN, &script);
+    write(&folder, MAIN, &built.bytes);
+
+    // Act
+    let result = read_script(&folder, MAIN);
+
+    // Assert
+    let script = result.unwrap();
+    let at = built.code + 4;
+    let places = [vec![], vec![at, at + 1], vec![at, at + 1, at + 2], vec![at]];
+    let imports = script.imports.iter().map(|i| (&*i.function, &i.places));
+    let texts = script.text_references.iter().map(|t| (&*t.text, &t.places));
+    assert!(imports.eq(["none", "two", "three", "last"].into_iter().zip(&places)));
+    let names: [&[u8]; 4] = [b"none", b"two", b"three", b"last"];
+    assert!(texts.eq(names.into_iter().zip(&places)));
+}
+
+#[test]
+fn every_include_is_read_in_order_and_followed() {
+    // Arrange
+    let folder = common::empty_folder("script_includes");
+    let main = Invented {
+        includes: &["maps/mp/invented_second", "maps/mp/invented_first"],
+        ..Invented::default()
+    };
+    write(&folder, MAIN, &build(MAIN, &main).bytes);
+    for name in ["maps/mp/invented_first.gsc", "maps/mp/invented_second.gsc"] {
+        write(&folder, name, &build(name, &Invented::default()).bytes);
+    }
+
+    // Act
+    let result = read_scripts(&folder, &[MAIN]);
+
+    // Assert
+    let read = result.unwrap();
+    assert_eq!(
+        read.get(MAIN).unwrap().includes,
+        ["maps/mp/invented_second", "maps/mp/invented_first"]
+    );
+    assert_eq!(read.script_count(), 3);
+    assert_eq!(read.missing().count(), 0);
+}
+
+#[test]
 fn includes_and_imports_are_followed_from_the_first_scripts() {
     // Arrange
     let folder = common::empty_folder("script_follow");
@@ -241,7 +307,7 @@ fn includes_and_imports_are_followed_from_the_first_scripts() {
             Invented {
                 functions: &[("included", 0)],
                 // Back to the first script: each one is read once.
-                imports: &[("first", "maps/mp/invented_main")],
+                imports: &[("first", "maps/mp/invented_main", 1)],
                 ..Invented::default()
             },
         ),
@@ -460,7 +526,7 @@ fn an_error_never_shows_the_content_of_a_script() {
     let folder = common::empty_folder("script_no_content_in_errors");
     let script = Invented {
         includes: &["MARKER"],
-        texts: &[b"MARKER"],
+        texts: &[(b"MARKER", 1)],
         ..Invented::default()
     };
     write(&folder, MAIN, &build(MAIN, &script).bytes);
@@ -536,7 +602,7 @@ fn a_text_that_two_entries_share_is_read_for_both() {
     // Arrange
     let folder = common::empty_folder("script_shared_text");
     let script = Invented {
-        texts: &[b"label", b""],
+        texts: &[(b"label", 1), (b"", 1)],
         ..Invented::default()
     };
     let mut built = build(MAIN, &script);
@@ -557,7 +623,16 @@ fn texts_that_add_up_to_more_than_the_script_are_an_error() {
     // Arrange
     let folder = common::empty_folder("script_text_copies");
     let script = Invented {
-        texts: &[LONG_TEXT, b"", b"", b"", b"", b"", b"", b""],
+        texts: &[
+            (LONG_TEXT, 1),
+            (b"", 1),
+            (b"", 1),
+            (b"", 1),
+            (b"", 1),
+            (b"", 1),
+            (b"", 1),
+            (b"", 1),
+        ],
         ..Invented::default()
     };
     let mut built = build(MAIN, &script);
