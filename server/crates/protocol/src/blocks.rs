@@ -159,35 +159,62 @@ mod tests {
         message
     }
 
-    #[test]
-    fn each_block_is_read_and_written() {
+    /// One block of each kind, with its bytes.
+    fn examples() -> [(&'static [u8], Block<'static>); 3] {
         let command = Block::Command {
             number: 5,
             text: b"hi",
         };
-        for (bytes, block) in [
+        [
             (COMMAND_BYTES, command),
             (UPDATE_BYTES, Block::Update(HEADER)),
-            (&[0x0e][..], Block::End),
-        ] {
-            assert_eq!(Block::read(bytes), Ok((block, &[][..])));
-            assert_eq!(written(block), bytes);
+            (&[0x0e], Block::End),
+        ]
+    }
+
+    #[test]
+    fn each_block_is_read() {
+        for (bytes, block) in examples() {
+            // Act
+            let read = Block::read(bytes);
+
+            // Assert
+            assert_eq!(read, Ok((block, &[][..])));
+        }
+    }
+
+    #[test]
+    fn each_block_is_written() {
+        for (bytes, block) in examples() {
+            // Act
+            let message = written(block);
+
+            // Assert
+            assert_eq!(message, bytes);
         }
     }
 
     #[test]
     fn a_block_leaves_what_follows_it() {
+        // Arrange
         let message = [COMMAND_BYTES, &[0x0e, 0x00, 0x00]].concat();
 
+        // Act
         let (_, rest) = Block::read(&message).unwrap();
-        assert_eq!(Block::read(rest), Ok((Block::End, &[0x00, 0x00][..])));
+        let next = Block::read(rest);
+
+        // Assert
+        assert_eq!(next, Ok((Block::End, &[0x00, 0x00][..])));
     }
 
     #[test]
     fn a_message_cut_inside_a_block_is_refused() {
         for bytes in [COMMAND_BYTES, UPDATE_BYTES] {
             for length in 0..bytes.len() {
+                // Act
                 let result = Block::read(&bytes[..length]);
+
+                // Assert
                 assert_eq!(result, Err(BlockError::Truncated), "{length}");
             }
         }
@@ -195,29 +222,43 @@ mod tests {
 
     #[test]
     fn an_unknown_block_is_refused() {
-        assert_eq!(Block::read(&[0x0b]), Err(BlockError::Unknown(0x0b)));
+        // Act
+        let result = Block::read(&[0x0b]);
+
+        // Assert
+        assert_eq!(result, Err(BlockError::Unknown(0x0b)));
     }
 
     #[test]
     fn a_command_text_with_a_zero_is_not_written() {
+        // Arrange
         let mut message = Vec::new();
         let command = Block::Command {
             number: 1,
             text: b"a\0b",
         };
 
-        assert_eq!(command.write(&mut message), Err(BlockError::ZeroInText));
+        // Act
+        let result = command.write(&mut message);
+
+        // Assert
+        assert_eq!(result, Err(BlockError::ZeroInText));
         assert!(message.is_empty());
     }
 
     #[test]
     fn printing_a_command_shows_no_text() {
+        // Arrange
         let command = Block::Command {
             number: 1,
             text: b"tester",
         };
 
-        assert_eq!(format!("{command:?}"), "Command(1, 6 bytes)");
+        // Act
+        let printed = format!("{command:?}");
+
+        // Assert
+        assert_eq!(printed, "Command(1, 6 bytes)");
     }
 
     proptest! {
@@ -227,9 +268,13 @@ mod tests {
             first in prop::sample::select(vec![COMMAND, UPDATE, END]),
             mut bytes in prop::collection::vec(any::<u8>(), 0..300),
         ) {
+            // Arrange
             bytes.insert(0, first);
             let mut rest = &bytes[..];
+
+            // Act
             while let Ok((block, after)) = Block::read(rest) {
+                // Assert
                 prop_assert_eq!(written(block), &rest[..rest.len() - after.len()]);
                 rest = after;
             }
