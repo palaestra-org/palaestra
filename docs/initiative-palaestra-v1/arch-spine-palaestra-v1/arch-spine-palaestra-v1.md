@@ -2,10 +2,10 @@
 title: "Palaestra V1 — Architecture Spine"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.3.0
+version: 1.4.0
 status: final
 created: "2026-12-21"
-updated: "2026-12-24"
+updated: "2026-12-27"
 sources:
   - ../prd-palaestra-v1/prd-palaestra-v1.md
   - ../../brief-palaestra-v1/brief-palaestra-v1.md

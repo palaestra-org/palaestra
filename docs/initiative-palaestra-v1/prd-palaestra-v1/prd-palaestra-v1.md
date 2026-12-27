@@ -2,10 +2,10 @@
 title: "Palaestra V1"
 template: prd
 label: "Initiative PRD"
-version: 1.8.0
+version: 1.9.0
 status: final
 created: "2026-12-21"
-updated: "2026-12-24"
+updated: "2026-12-27"
 sources:
   - ../../brief-palaestra-v1/brief-palaestra-v1.md
 ---
@@ -74,7 +74,7 @@ The maintainer grades V1 alone. Each key result has three bands: **Passable** is
 
 ## Scope and non-goals
 
-**In V1** — as listed in the brief's [Scope](../../brief-palaestra-v1/brief-palaestra-v1.md#in-v1): Nuketown free-for-all from join to final score and next match; Ballista only; player classes with perks and equipment including the tomahawk; killcam (can be turned off); killstreaks blocked by the server; server-checked movement and server-computed hits, including wall penetration; cheat protection on movement, rate of fire, ammunition and client commands, with fixes for known exploits; update rate 60 per second by default, set by the host; custom-game match settings; administration (name, password, up to 18 slots, restart, kick); accounts with one administrator and one account per person; a change history; private server joined by address; Docker images and hosting documentation. The web interface is in English.
+**In V1** — as listed in the brief's [Scope](../../brief-palaestra-v1/brief-palaestra-v1.md#in-v1): Nuketown free-for-all from join to final score and next match; Ballista only; player classes with perks and equipment including the tomahawk; killcam (can be turned off); killstreaks blocked by the server; server-checked movement and server-computed hits, including wall penetration; cheat protection on movement, rate of fire, ammunition and client commands, with fixes for known exploits; update rate 60 per second by default, set by the host; custom-game match settings; administration (name, password, up to 18 slots, restart, kick); the live match in the web interface; accounts with one administrator and one account per person; a change history; private server joined by address; Docker images and hosting documentation. The web interface is in English.
 
 **Later** — player progression (XP, rank, unlocks) written to the Plutonium profile, which needs Plutonium's written agreement and an explicit maintainer decision on stats commands (see INV-5); killstreaks and their setting; automatic per-player rate; account permissions; bans, incident log, cheat detection; other weapons, maps, modes and map rotation; bots; statistics; public listing; web interface in other languages.
 
@@ -150,7 +150,7 @@ flowchart LR
 | **CAP-5 — Match rules** | Player classes, killcam, blocked killstreaks | E03 | OKR-1, OKR-2 |
 | **CAP-6 — Cheat protection** | Checks on client commands, rate of fire and ammunition; fixes for known exploits | E04 | OKR-1, OKR-2 |
 | **CAP-7 — Settings management** | Match settings and server settings changed from the web interface | E05 | OKR-3 |
-| **CAP-8 — Server administration** | Restart and kick from the web interface | E05 | OKR-1 |
+| **CAP-8 — Server administration** | The live match, restart and kick from the web interface | E05 | OKR-1 |
 | **CAP-9 — Accounts** | Administrator created at first visit; one account per person | E06 | OKR-5 |
 | **CAP-10 — Change history** | Who changed what, and when | E06 | — |
 | **CAP-11 — Hosting** | Docker images, game files mounted, installation documentation | E07 | OKR-5 |
