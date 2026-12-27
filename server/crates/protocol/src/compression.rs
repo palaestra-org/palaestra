@@ -1,0 +1,186 @@
+//! The compression of message bodies: every byte has its own code of 3 to 11
+//! bits, the same for every message.
+//!
+//! Codes follow one another, the first bit in the lowest bit of the first byte,
+//! and zeros fill the last byte. There is no length: a reader stops at the end
+//! of the input, so the filling can add a few bytes. The end of a server message
+//! is marked inside the body, not here.
+
+use std::fmt;
+
+/// The code of each byte, in the order of the bytes. The bits under the highest
+/// set one are the code, the first sent lowest.
+const CODES: [u16; 256] = [
+    0x009, 0x025, 0x05b, 0x06b, 0x05f, 0x053, 0x020, 0x05c, 0x0f5, 0x0c6, 0x0b0, 0x1a7, 0x143,
+    0x14b, 0x1dd, 0x0da, 0x0c4, 0x092, 0x1a6, 0x172, 0x37f, 0x3d7, 0x0c8, 0x1f2, 0x12a, 0x20f,
+    0x1f7, 0x170, 0x196, 0x168, 0x106, 0x163, 0x04a, 0x2bb, 0x0f4, 0x27f, 0x3c3, 0x22d, 0x37b,
+    0x223, 0x2c7, 0x32c, 0x3ac, 0x2e2, 0x1bc, 0x207, 0x2cb, 0x335, 0x082, 0x08c, 0x1af, 0x12f,
+    0x13b, 0x13a, 0x132, 0x1b2, 0x13d, 0x150, 0x337, 0x25d, 0x3cb, 0x28f, 0x136, 0x187, 0x0fa,
+    0x10d, 0x1cf, 0x152, 0x098, 0x110, 0x20b, 0x2ef, 0x1d4, 0x373, 0x3c7, 0x27c, 0x255, 0x3ff,
+    0x0c2, 0x0ee, 0x138, 0x290, 0x283, 0x390, 0x23e, 0x276, 0x366, 0x3b4, 0x3e7, 0x32e, 0x3b8,
+    0x2c3, 0x2ad, 0x288, 0x354, 0x1ba, 0x197, 0x158, 0x347, 0x32d, 0x128, 0x33e, 0x122, 0x35d,
+    0x1d0, 0x37c, 0x657, 0x23c, 0x103, 0x2fb, 0x3f3, 0x24f, 0x1ea, 0x3be, 0x2ff, 0x2e7, 0x39d,
+    0x43f, 0x28b, 0x35e, 0x1f8, 0x3d6, 0x3fe, 0x34d, 0x2bf, 0x233, 0x162, 0x115, 0x064, 0x195,
+    0x1e3, 0x1fd, 0x1d2, 0x234, 0x24d, 0x2bd, 0x117, 0x2ae, 0x334, 0x2de, 0x194, 0x26a, 0x1b7,
+    0x2b3, 0x36f, 0x36c, 0x36a, 0x3a2, 0x26d, 0x457, 0x2b8, 0x2f0, 0x31d, 0x376, 0x235, 0x3e6,
+    0x38b, 0x3a8, 0x2a8, 0x267, 0x1b6, 0x314, 0x29a, 0x577, 0x3de, 0x677, 0x3f0, 0x447, 0x3aa,
+    0x7bd, 0x2f3, 0x63f, 0x2a2, 0x237, 0x2ac, 0x2b4, 0x1ed, 0x383, 0x22c, 0x204, 0x2aa, 0x3ad,
+    0x1ec, 0x323, 0x3fb, 0x304, 0x388, 0x2be, 0x2d7, 0x3bf, 0x30f, 0x178, 0x0cc, 0x19e, 0x11e,
+    0x357, 0x11a, 0x22e, 0x2d6, 0x36d, 0x1d8, 0x3fc, 0x74f, 0x647, 0x27b, 0x216, 0x39a, 0x21d,
+    0x33f, 0x26c, 0x2b5, 0x33c, 0x54f, 0xdbd, 0x386, 0x214, 0x1d5, 0x316, 0x777, 0x266, 0x355,
+    0x2e6, 0x38f, 0x108, 0x127, 0x3b5, 0x29d, 0x2fe, 0x37d, 0x477, 0x254, 0x27d, 0x367, 0x25e,
+    0x286, 0x2fc, 0x3b3, 0x3e2, 0x307, 0x184, 0x1cd, 0x333, 0x3ae, 0x3bb, 0x3ef, 0x273, 0x30b,
+    0x1e8, 0x156, 0x26f, 0x1f6, 0x126, 0x17e, 0x18d, 0x1a3, 0x04e,
+];
+
+/// The length of the longest code.
+const LONGEST: u32 = 11;
+
+/// For each value of the next 11 bits, the byte whose code they start with and
+/// the length of that code; a length of 0 where they start with no code.
+static LOOKUP: [(u8, u8); 1 << LONGEST] = lookup();
+
+const fn lookup() -> [(u8, u8); 1 << LONGEST] {
+    let mut table = [(0, 0); 1 << LONGEST];
+    let mut byte = 0;
+    while byte < CODES.len() {
+        let length = CODES[byte].ilog2();
+        let mut value = (CODES[byte] ^ (1 << length)) as usize;
+        while value < table.len() {
+            table[value] = (byte as u8, length as u8);
+            value += 1 << length;
+        }
+        byte += 1;
+    }
+    table
+}
+
+/// The input holds bits that are the code of no byte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnknownCode;
+
+impl fmt::Display for UnknownCode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("compressed data holds the code of no byte")
+    }
+}
+
+impl std::error::Error for UnknownCode {}
+
+/// The bytes compressed, the last byte filled with zeros.
+pub fn compress(bytes: &[u8]) -> Vec<u8> {
+    let mut compressed = Vec::with_capacity(bytes.len());
+    // Bits waiting to fill a byte, the next to be sent lowest.
+    let (mut bits, mut count) = (0_u32, 0);
+    for &byte in bytes {
+        let code = u32::from(CODES[usize::from(byte)]);
+        let length = code.ilog2();
+        bits |= (code ^ (1 << length)) << count;
+        count += length;
+        while count >= 8 {
+            compressed.push(bits as u8);
+            bits >>= 8;
+            count -= 8;
+        }
+    }
+    if count > 0 {
+        compressed.push(bits as u8);
+    }
+    compressed
+}
+
+/// The bytes that the input holds. The filling of the last byte can add a few
+/// bytes at the end. A code takes at least 3 bits, so the result is at most
+/// 8/3 as long as the input.
+pub fn decompress(compressed: &[u8]) -> Result<Vec<u8>, UnknownCode> {
+    let mut bytes = Vec::new();
+    let mut input = compressed.iter();
+    // Bits read and not yet decoded, the next to decode lowest.
+    let (mut bits, mut count) = (0_u32, 0);
+    loop {
+        while count < LONGEST {
+            let Some(&next) = input.next() else { break };
+            bits |= u32::from(next) << count;
+            count += 8;
+        }
+        let (byte, length) = LOOKUP[bits as usize % LOOKUP.len()];
+        let length = u32::from(length);
+        if length == 0 && count >= LONGEST {
+            return Err(UnknownCode);
+        }
+        // What the end of the input cut short is filling.
+        if length == 0 || length > count {
+            return Ok(bytes);
+        }
+        bytes.push(byte);
+        bits >>= length;
+        count -= length;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use proptest::prelude::*;
+
+    use super::*;
+
+    #[test]
+    fn codes_follow_one_another_low_bit_first() {
+        // 00 is 100 and 01 is 10100, in the order they are sent.
+        assert_eq!(compress(&[0x00, 0x01]), [0x29]);
+        assert_eq!(decompress(&[0x29]), Ok(vec![0x00, 0x01]));
+    }
+
+    #[test]
+    fn the_code_of_d5_is_11_bits_long() {
+        // 10111101101, then 5 bits of filling, which read as 06.
+        assert_eq!(compress(&[0xd5]), [0xbd, 0x05]);
+        assert_eq!(decompress(&[0xbd, 0x05]), Ok(vec![0xd5, 0x06]));
+    }
+
+    #[test]
+    fn the_bits_of_no_byte_are_refused() {
+        // 10111101100: d5 with its last bit changed.
+        assert_eq!(decompress(&[0xbd, 0x01]), Err(UnknownCode));
+    }
+
+    #[test]
+    fn a_code_cut_short_by_the_end_of_the_input_is_left_out() {
+        assert_eq!(decompress(&[0x29, 0xbd]), Ok(vec![0x00, 0x01]));
+    }
+
+    #[test]
+    fn one_value_of_11_bits_starts_with_no_code() {
+        // A code of a wrong length, or one that hides another, changes this.
+        let unused = LOOKUP.iter().filter(|(_, length)| *length == 0).count();
+
+        assert_eq!(unused, 1);
+    }
+
+    #[test]
+    fn every_byte_is_read_back() {
+        for byte in 0..=u8::MAX {
+            let read = decompress(&compress(&[byte])).unwrap();
+
+            assert_eq!(read.first(), Some(&byte));
+        }
+    }
+
+    proptest! {
+        #[test]
+        fn what_is_compressed_is_read_back(bytes in prop::collection::vec(any::<u8>(), 0..4000)) {
+            let read = decompress(&compress(&bytes)).unwrap();
+
+            prop_assert!(read.starts_with(&bytes));
+            // At most 7 bits of filling, and no code under 3 bits.
+            prop_assert!(read.len() <= bytes.len() + 2);
+        }
+
+        #[test]
+        fn no_input_panics_or_grows_past_its_bound(bytes in prop::collection::vec(any::<u8>(), 0..2000)) {
+            if let Ok(read) = decompress(&bytes) {
+                prop_assert!(read.len() <= bytes.len() * 8 / 3);
+            }
+        }
+    }
+}
