@@ -119,8 +119,9 @@ flowchart TD
   - The game server shall validate each change before it writes the change, and shall return a typed error for a refused change.
   - The management API shall read and change settings only through gRPC, and shall store no copy.
   - The game server shall apply next-match settings when a match starts (INV-8). It shall apply a new password to the next join.
+  - The slots limit who may join, never who may stay. IF a match starts with fewer slots than connected players, THEN the game server shall remove nobody, and shall refuse each new player until fewer players are connected than there are slots.
   - IF the settings file is missing or unreadable, THEN the game server shall start, answer gRPC and refuse players until it receives valid settings.
-- **Why:** the management API only configures. A match must survive its absence (OKR-1). Refusing players avoids an open server without a password. A first start has no file, so the host saves settings from the web interface before anyone can join.
+- **Why:** the management API only configures. A match must survive its absence (OKR-1). Refusing players avoids an open server without a password. A first start has no file, so the host saves settings from the web interface before anyone can join. Lowering the slots removes nobody, because any choice of who leaves would be unfair. A player who disconnects then waits like the others. A host who wants fewer players at once kicks them or restarts the server.
 
 ### AD-6 — A history entry exists before the action
 - **Binds:** E05, E06
