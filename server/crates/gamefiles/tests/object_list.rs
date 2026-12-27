@@ -29,8 +29,15 @@ fn map_folder(test: &str) -> PathBuf {
     folder
 }
 
+/// Built part by part, so that it is displayed like the path in an error.
 fn object_list(folder: &Path) -> PathBuf {
-    folder.join("maps/mp_test/map.ents")
+    folder.join("maps").join("mp_test").join("map.ents")
+}
+
+/// Whether the message of an error holds the path of the object list.
+fn names_the_object_list(error: &Error, folder: &Path) -> bool {
+    let path = object_list(folder).display().to_string();
+    error.to_string().contains(&path)
 }
 
 fn write_object_list(folder: &Path, content: &[u8]) {
@@ -131,7 +138,7 @@ fn a_missing_file_is_an_error_that_names_it() {
         Error::Unreadable { file, source }
             if *file == object_list(&folder) && source.kind() == ErrorKind::NotFound
     ));
-    assert!(error.to_string().contains("maps/mp_test/map.ents"));
+    assert!(names_the_object_list(&error, &folder));
 }
 
 #[test]
@@ -207,10 +214,7 @@ fn a_line_that_breaks_the_format_is_an_error_that_gives_its_number() {
             ),
             "{case}: {error:?}"
         );
-        assert!(
-            error.to_string().contains("maps/mp_test/map.ents"),
-            "{case}"
-        );
+        assert!(names_the_object_list(&error, &folder), "{case}");
     }
 }
 
