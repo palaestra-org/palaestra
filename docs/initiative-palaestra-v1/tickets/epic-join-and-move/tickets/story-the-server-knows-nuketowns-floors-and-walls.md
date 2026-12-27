@@ -17,19 +17,20 @@ risk: high
 
 ## Description
 
-The server reads the map's collision from the game files, finds where a line or a standing player meets the map, and reports bad spawn points at startup.
+The server reads the map's collision from the converted game files, finds where a line or a standing player meets the map, and reports bad spawn points at startup.
 
 ## Requirements
 
-- **E01-REQ-14 — Map collision:** WHEN the game server starts, the game server shall read Nuketown's collision from the mounted game files.
+- **E01-REQ-14 — Map collision:** WHEN the game server starts, the game server shall read Nuketown's collision from the converted game files.
 - **E01-REQ-15 — First contact:** WHEN the simulation checks a line between two points, the game server shall find the first solid contact and its surface direction.
 - **E01-REQ-16 — Ground under spawns:** WHEN the map is read, the game server shall log the number of free-for-all spawn points without walkable ground or room to stand.
 
 ## Invariants & Boundaries
 
 - Binding invariants: `INV-2` (no game assets shipped)
-- Binding architecture decisions: `AD-10` (crate boundaries), `AD-12` (game files read at startup, in memory only)
+- Binding architecture decisions: `AD-10` (crate boundaries), `AD-12` (converted game files read at startup, in memory only)
 - Must not change: The scripts and the object list that story 2 reads.
+- Must not add: code that opens or decrypts the original game files, the tool that converts them, or a link to that tool.
 
 ## Verification
 
@@ -50,7 +51,7 @@ Verify: On a server with its real game files, the startup log reports Nuketown's
 
 ## Notes
 
-- Assumption: the map data can only be reached by reading the entries stored before it in the same file. This makes the story larger than story 2; check it first.
+- Decision (2026-12-27): the collision comes from its own file in the converted folder (AD-12). This story adds its format to `contracts/game-files/`, with no game content. Before it starts, the maintainer supplies the file and its format notes, outside the repository. If they are missing, stop and ask.
 - Decision (2026-12-23): no map check command. The startup log gives the same answer to every host, with nothing to set up. It holds counts, never map data.
 - Check beyond the criteria (high risk): in story 4, the maintainer walks along every wall of one house; a hole or an invisible wall reopens this story.
 - Decision (2026-12-23): each unit check above exists as a failing test before its code. Integration tests come with the code, in the same pull request. Both run after a `git clone`, with no manual setup and no game files.

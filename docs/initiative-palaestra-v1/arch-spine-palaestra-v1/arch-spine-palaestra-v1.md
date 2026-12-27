@@ -2,7 +2,7 @@
 title: "Palaestra V1 — Architecture Spine"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.0
+version: 1.5.0
 status: final
 created: "2026-12-21"
 updated: "2026-12-27"
@@ -59,7 +59,8 @@ Palaestra has two independent parts. The **game server** simulates the match and
 ```mermaid
 flowchart LR
     Client[Plutonium client] <-->|game protocol, UDP| Server[Game server]
-    Files[(Host's game files)] -->|read-only mount| Server
+    Tool[Separate tool, run by the host] --> Files[(Converted game files)]
+    Files -->|read-only mount| Server
     Server --- Settings[(Settings file)]
     Browser -->|HTTPS| Proxy[Caddy, or the host's own proxy]
     Proxy -->|HTTP, private| API[Management API]
@@ -72,7 +73,7 @@ flowchart LR
 | Match, players, current and next settings | Game server |
 | Accounts, sessions, change history | Management API |
 | Player class | Player's client |
-| Game files | Host |
+| Original and converted game files | Host |
 
 **Inside the game server**, code depends in one direction. A crate is Rust's unit of code; the compiler blocks any dependency that a crate does not declare.
 
@@ -81,7 +82,7 @@ flowchart TD
     server[server: binary, assembles everything] --> control[control: gRPC service, settings file]
     server --> protocol[protocol: messages, field tables, connections]
     server --> engine[engine: world, movement, hits, script builtins]
-    server --> fastfile[fastfile: game file reading]
+    server --> gamefiles[gamefiles: converted game file reading]
     engine --> gsc[gsc: script interpreter]
 ```
 
@@ -162,11 +163,12 @@ flowchart TD
 - **Rule:** The game server shall choose its field tables from the checksum that the client sends when it connects. IF the checksum matches no known tables, THEN the game server shall refuse the client with a clear message. The gRPC service shall expose recent refusals, and the web interface shall show them.
 - **Why:** the checksum changes only when the tables change, so a Plutonium update that leaves them alone keeps working.
 
-### AD-12 — Game files are read at startup
+### AD-12 — The server reads converted game files
 - **Binds:** E01, E07
-- **Prevents:** game assets that leave the host's installation (INV-2).
-- **Rule:** The game server shall read the game files at startup from a read-only mount and keep the result in memory. The game server shall write no extracted asset to disk. IF a required game file is missing or unreadable, THEN the game server shall start, answer gRPC, report the file and refuse players.
-- **Why:** a clear message helps the host more than a container that restarts in a loop. API and web tests can run the real game server without a game installation.
+- **Prevents:** game assets that leave the host's machines (INV-2), and stories built on different input files.
+- **Rule:** The game server shall read the converted game files at startup from a read-only mount and keep the result in memory. The game server shall never open the original game files. The game server shall write no game asset to disk. IF a required converted file is missing or unreadable, THEN the game server shall start, answer gRPC, report the file and refuse players.
+- **Input:** the converted game files are one folder with the scripts, the map's object list and the map's collision. The host prepares it once, before the first start, with a separate tool and their own copy of the game. The repository describes the format of the folder (see [Contract index](#contract-index)), never its content.
+- **Why:** a clear message helps the host more than a container that restarts in a loop. API and web tests can run the real game server without a game installation. The project does not decrypt game files, so the server starts from files that are already converted.
 
 ### AD-13 — HTTPS everywhere, plug and play second
 - **Binds:** E06, E07
@@ -260,8 +262,9 @@ Versions checked on 2026-12-22 against npm, crates.io, nodejs.org and endoflife.
 contracts/
   proto/          gRPC contract
   web-api/        shared TypeScript package
+  game-files/     format of the converted game files
 server/           Cargo workspace
-  crates/         protocol, fastfile, gsc, engine, control, server
+  crates/         protocol, gamefiles, gsc, engine, control, server
 api/              NestJS
 webapp/           React
 docker/           images and Compose files
@@ -280,7 +283,7 @@ A history entry keeps its author's name after the account is deleted.
 
 | Container | Public port | Volume |
 |---|---|---|
-| Game server | Game port, UDP | Settings file; game files, read-only |
+| Game server | Game port, UDP | Settings file; converted game files, read-only |
 | Management API | None | None |
 | PostgreSQL | None | Database |
 | Caddy | 80 and 443, TCP | Certificates |
@@ -326,13 +329,14 @@ The limit means "the client has no data left". It is not a proven visible freeze
 | Contract | Status | Owning epic | Canonical path |
 |---|---|---|---|
 | Game server control (gRPC) | To create | E01 creates it with server settings; E03 and E05 extend it | `contracts/proto/` |
+| Converted game files: folder layout and file formats | To create | E01: story 2 describes the scripts and the object list, story 3 the collision | `contracts/game-files/` |
 | Web interface routes | To create | E06 creates it with accounts; E05 extends it | `contracts/web-api/` |
 
 ## Capability map
 
 | Epic | Location | Governed by |
 |---|---|---|
-| E01 Join and move | `protocol`, `fastfile`, `gsc`, `engine`, `control` | AD-1, AD-2, AD-5, AD-8 to AD-12 |
+| E01 Join and move | `protocol`, `gamefiles`, `gsc`, `engine`, `control` | AD-1, AD-2, AD-5, AD-8 to AD-12 |
 | E02 Shoot and kill | `engine` | AD-1, AD-8, AD-9, AD-10 |
 | E03 Complete free-for-all match | `gsc`, `engine`, `control` | AD-1, AD-2, AD-5, AD-8, AD-9, AD-10 |
 | E04 Cheat hardening | `protocol`, `engine` | AD-1, AD-8, AD-9, AD-10 |
@@ -344,9 +348,10 @@ The limit means "the client has no data left". It is not a proven visible freeze
 
 | Decision | Owner | Trigger |
 |---|---|---|
-| Game file formats, script interpreter design, field table storage and update procedure | E01 | First E01 stories |
+| Format of the converted game files, script interpreter design, field table storage and update procedure | E01 | First E01 stories |
 | How hits account for each player's delay | E02 | E02 design |
 | How the server records and replays the killcam | E03 | E03 design |
+| How a host gets the tool that converts the game files, and whether this repository points to it. Until then, no story adds the tool, a script that runs it or a link to it | Maintainer | E07 design |
 | Form library | E05 | First settings screen |
 | Session library, session limits, sign-in attempt limits | E06 | E06 design |
 | Compose mechanism that switches to external-proxy mode | E07 | E07 design |

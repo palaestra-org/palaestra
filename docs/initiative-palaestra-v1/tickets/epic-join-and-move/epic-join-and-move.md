@@ -51,11 +51,11 @@ Two friends move around Nuketown together at 60 updates per second, with less di
 - **E01-REQ-07 — Lost client:** IF a client sends nothing for 30 seconds, THEN the game server shall remove its player and free the slot.
 - **E01-REQ-08 — Undecodable packet:** IF the game server cannot decode a packet, THEN the game server shall drop the packet and keep every connection open.
 - **E01-REQ-09 — Simulated client:** The simulated client shall join the game server, acknowledge its updates and leave, without a game installation.
-- **E01-REQ-10 — Scripts and map objects read:** WHEN the game server starts, the game server shall read the free-for-all and Nuketown scripts and the map's object list from the mount.
+- **E01-REQ-10 — Scripts and map objects read:** WHEN the game server starts, the game server shall read the free-for-all and Nuketown scripts and the map's object list from the converted game files.
 - **E01-REQ-11 — Script report:** WHEN the scripts are read, the game server shall log the number of scripts, functions and functions it cannot decode.
 - **E01-REQ-12 — No asset on disk:** The game server shall write no extracted game asset to disk.
-- **E01-REQ-13 — Bad game files:** IF a required game file is missing or unreadable, THEN the game server shall keep running and log an error that names the file.
-- **E01-REQ-14 — Map collision:** WHEN the game server starts, the game server shall read Nuketown's collision from the mounted game files.
+- **E01-REQ-13 — Bad game files:** IF a required converted game file is missing or unreadable, THEN the game server shall keep running and log an error that names the file.
+- **E01-REQ-14 — Map collision:** WHEN the game server starts, the game server shall read Nuketown's collision from the converted game files.
 - **E01-REQ-15 — First contact:** WHEN the simulation checks a line between two points, the game server shall find the first solid contact and its surface direction.
 - **E01-REQ-16 — Ground under spawns:** WHEN the map is read, the game server shall log the number of free-for-all spawn points without walkable ground or room to stand.
 - **E01-REQ-17 — Input applied on arrival:** WHEN a player input arrives, the game server shall apply its movement before it processes the next message.
@@ -97,7 +97,7 @@ Two friends move around Nuketown together at 60 updates per second, with less di
 - **E01-REQ-53 — Client history model:** IF a delta uses a baseline outside the last 16 updates, THEN the simulated client shall fail its run and name the update.
 - **E01-REQ-54 (OKR-3) — First load measurement:** WHILE 18 simulated clients stand in the still world, the game server shall report updates sent on time, CPU and memory.
 - **E01-REQ-55 — Repeatable movement:** WHEN two runs receive the same inputs, the game server shall produce the same world state after every input.
-- **E01-REQ-56 — No game files:** IF a required game file is missing or unreadable, THEN the game server shall answer gRPC, report the file and refuse players.
+- **E01-REQ-56 — No game files:** IF a required converted game file is missing or unreadable, THEN the game server shall answer gRPC, report the file and refuse players.
 - **E01-REQ-57 (OKR-3) — Load with moving players:** WHILE 18 simulated clients move and see each other, the game server shall report updates sent on time, CPU and memory.
 - **E01-REQ-58 — Checks on pull requests:** WHEN a pull request to `main` is opened or updated, the pipeline shall run the checks of the areas it touches and report one result on it.
 - **E01-REQ-59 — Failed check:** IF the format, lint, build or a test fails, THEN the pipeline shall fail the pull request's check and name the failed step.
@@ -168,7 +168,7 @@ flowchart LR
 | AD-9 | One thread owns the world | S1, S4, S5, S6, S7, S8, S9, S10, S11 |
 | AD-10 | Crate boundaries | S12, S1, S2, S3, S4, S5, S6, S7, S8, S9 |
 | AD-11 | Field tables chosen by checksum | S1, S8 |
-| AD-12 | Game files read at startup, in memory only | S2, S3, S8 |
+| AD-12 | Converted game files read at startup, in memory only | S2, S3, S8 |
 
 ## Split review
 
@@ -178,8 +178,8 @@ Each story was challenged from the developer's view (size, testable criteria, ne
 | --- | --- | --- |
 | **S12** | Half a session: one crate, one test, one pipeline file. A red then a green pull request proves it. | It creates the workspace that AD-10 describes, with no game code. The spine leaves the pipeline to the maintainer, who asked for it on 2026-12-22. |
 | **S1** | The largest story, but it cannot be cut: nothing is visible before the client accepts the whole chain. The clock, the history model and the load run add little once the simulated client exists; the load run can ship last, in its own pull request. | The still world already lives in its own thread (AD-9), and the send clock is the final one (AD-8), so nothing is rewritten later. The history model checks AD-1 independently of the server's own code. |
-| **S2** | Small enough for one session, and it needs no server or client. The undecoded count is a strict, cheap pass or fail. | Only `fastfile` and the decoding part of `gsc`; neither crate learns about the network (AD-10). |
-| **S3** | Kept apart from story 4: both are large, and reading the map can start while story 1 is still open. The startup log makes it verifiable alone. | File reading stays in `fastfile`, contact tests go to `engine`; `server` passes the data between them (AD-10). |
+| **S2** | Small enough for one session, and it needs no server or client. The undecoded count is a strict, cheap pass or fail. | Only `gamefiles` and the decoding part of `gsc`; neither crate learns about the network (AD-10). |
+| **S3** | Kept apart from story 4: both are large, and reading the map can start while story 1 is still open. The startup log makes it verifiable alone. | File reading stays in `gamefiles`, contact tests go to `engine`; `server` passes the data between them (AD-10). |
 | **S4** | The largest story after story 1. Crouch, prone, dive and climbing are cut into story 9, because walking alone already proves the approach. | Movement runs on input, not on the send clock (AD-8), and stays free of network types (AD-10). Repeatable movement relies on the single simulation thread (AD-9). |
 | **S5** | Fits one session once movement works. It is the first check that needs two real clients. The load run reuses the tool of story 1. | The world gains its second player here, still in one thread (AD-9). Each client has its own baseline (AD-1). |
 | **S6** | Large but self-contained, and it can be built while stories 3 to 5 progress. Running real scripts to a known point avoids a story with nothing to show. | `gsc` holds the interpreter and `engine` the engine functions (AD-10). The 20 per second clock is separate from the send clock (AD-8). |
@@ -203,6 +203,7 @@ Each story was challenged from the developer's view (size, testable criteria, ne
 - Non-goal: start threshold setting, time and score limits, perks, equipment, killcam and next match; owner: E03.
 - Non-goal: forged input timing and forged client commands, beyond a false position; owner: E04.
 - Non-goal: web interface, player list, restart and kick; owner: E05.
+- Non-goal: the tool that converts the game files, a script that runs it or a link to it; owner: the maintainer, before E07 (PRD, OQ-6).
 - Non-goal: published Docker images and hosting documentation; owner: E07.
 - Touch point: gRPC contract — created here with the server settings; extended by E03 and E05.
 
@@ -228,5 +229,6 @@ Each story was challenged from the developer's view (size, testable criteria, ne
 - Decision (2026-12-23): unit tests are written before the code, and fail for the expected reason first. Integration tests come with the code, in the same pull request. Each test protects a behaviour of ours: no test only checks a library or fills the pipeline.
 - Decision (2026-12-23): two automated levels in E01. Unit tests cover one crate. Integration tests cover several crates together on one machine, with the simulated client over loopback and synthetic data.
 - Decision (2026-12-23): tests are self-contained (E01-REQ-60): nobody starts or configures a service by hand. A test may start its own container with Testcontainers, as the management API's integration tests do with PostgreSQL in later epics. The game server's tests have no such need in E01.
+- Decision (2026-12-27): the server reads converted game files, never the original ones (AD-12). For the checks on a normal server, the maintainer supplies the converted folder outside the repository. Automated tests use synthetic files in the same format.
 - Assumption: E01 measures position corrections with no weapon action. Aiming slows the player, so a player who aims before E02 can be corrected.
 - Decision (2026-12-23): during a match, the server causes no freeze and no incoherence. In a real match, a defect that nobody noticed does not make the match not clean, but it is logged and fixed. The load test stays strict. The checks of story 11 are a minimum: a bug found in play adds a test when a test can detect it. The PRD (OKR-1, OKR-3) and the spine (Measurements) hold the full rule.

@@ -2,7 +2,7 @@
 title: "Palaestra V1"
 template: prd
 label: "Initiative PRD"
-version: 1.9.0
+version: 1.10.0
 status: final
 created: "2026-12-21"
 updated: "2026-12-27"
@@ -103,12 +103,14 @@ The maintainer grades V1 alone. Each key result has three bands: **Passable** is
 | **Update rate** | Number of updates per second the server sends to each player | — | Server settings |
 | **Account** | A person who signs in to the web interface | Administrator, member | Management API |
 | **Change history entry** | One record of who changed what, and when | — | Management API |
-| **Game files** | Scripts, fastfiles and clip maps from the host's own installation | Mounted, read | Host's machine (mounted volume) |
+| **Game files** | Scripts, fastfiles and clip maps from the host's own installation | Original | Host; the server never reads them |
+| **Converted game files** | One folder with the scripts, the map's object list and the map's collision, prepared once by the host from their own game files with a separate tool | Mounted, read | Host's machine (mounted volume) |
 
 ```mermaid
 flowchart LR
     Client[Plutonium client] <-->|game protocol, frozen| Server[Game server]
-    Files[Host's game installation] -->|mounted volume, read at startup| Server
+    Game[Host's game installation] -->|separate tool, run once| Files[Converted game files]
+    Files -->|mounted volume, read at startup| Server
     Server <-->|server-API contract| API[Management API]
     Web[Web interface] <-->|HTTP| API
 ```
@@ -120,14 +122,14 @@ V1 has no seam with Plutonium's services: a private server needs no Plutonium se
 | Seam | What crosses | Owner of the other side |
 |---|---|---|
 | Plutonium client | Game protocol: connection, player input, updates | Plutonium (frozen, outside the project) |
-| Host's game installation | Game scripts, fastfiles, clip maps, read at startup | The host |
+| Converted game files | Game scripts, map object list, map collision, read at startup | The host |
 | Server-API contract (`contracts/`) | Reading and changing settings, administration actions, match state | Palaestra; shared by E01-E03 and E05-E06 |
 
 ## Journeys
 
 - **UJ-1 — The host runs an evening.** The host opens the web interface (E06), adjusts the match settings (E05) and shares the server address. Players join (E01) and the match runs (E02, E03). When it ends, changed settings apply to the next match (E03, E05).
 - **UJ-2 — A player plays a match.** A player from the group joins by address and password (E01) and picks a class (E03). They move, shoot, die, watch the killcam and respawn (E01, E02, E03). They see the final score, then the next match starts (E03).
-- **UJ-3 — A self-hoster sets up a server.** A game owner unknown to the project follows the documentation, mounts their game files and starts the images (E07). The first visit creates the administrator (E06), who creates one account per person (E06). From there, UJ-1 applies.
+- **UJ-3 — A self-hoster sets up a server.** A game owner unknown to the project follows the documentation, prepares and mounts their converted game files and starts the images (E07; how they get the tool is OQ-6). The first visit creates the administrator (E06), who creates one account per person (E06). From there, UJ-1 applies.
 
 ```mermaid
 flowchart LR
@@ -153,13 +155,13 @@ flowchart LR
 | **CAP-8 — Server administration** | The live match, restart and kick from the web interface | E05 | OKR-1 |
 | **CAP-9 — Accounts** | Administrator created at first visit; one account per person | E06 | OKR-5 |
 | **CAP-10 — Change history** | Who changed what, and when | E06 | — |
-| **CAP-11 — Hosting** | Docker images, game files mounted, installation documentation | E07 | OKR-5 |
+| **CAP-11 — Hosting** | Docker images, converted game files mounted, installation documentation | E07 | OKR-5 |
 
 ## Epic map
 
 **Alpha.** The alpha covers E01 to E03: a complete free-for-all match, playable end to end. It replaces the brief's narrower alpha ("two players see each other, move and exchange shots"). E04 to E07 complete V1.
 
-Epics stay functional. Technical foundations (fastfile reading, the GSC interpreter, the network layer) are not epics of their own: the architecture defines them, and the first stories of E01 build them.
+Epics stay functional. Technical foundations (converted game file reading, the GSC interpreter, the network layer) are not epics of their own: the architecture defines them, and the first stories of E01 build them.
 
 **Order.** Epics are taken in order, or in parallel where their needs allow. An epic never starts before an epic it needs. E01 comes first: every other game epic builds on it, and it carries the technical foundations.
 
@@ -233,7 +235,7 @@ Saved for this epic:
 ### E07: Hosting
 
 - Owns CAP-11.
-- Delivers: Docker images, game files mounted from the host's installation, and documentation an outsider can install from.
+- Delivers: Docker images, converted game files mounted from the host's machine, and documentation an outsider can install from.
 - Done when: OKR-5 reaches Passable.
 - Moves OKR-5.
 - Needs: E04, E05, E06 for the final images and documentation.
@@ -247,6 +249,7 @@ Saved for this epic:
 | **OQ-3 — Rate under real conditions** | How does the rate hold for real players at 50 to 150 ms of ping, with packet loss? | E01, measured during the alpha | Before automatic per-player rate is planned |
 | **OQ-4 — Player progression** | Should matches write XP, rank and unlocks to the Plutonium profile, and through which stats commands? Only with Plutonium's written agreement. | Maintainer | Before a version after V1 plans progression |
 | **OQ-5 — Display delay bands** | Do the OKR-4 bands, taken from one player in a frozen world, still hold with field data from real matches? Revise them if they cannot. | Maintainer | After the alpha |
+| **OQ-6 — Conversion tool** | How does a host get the tool that converts their game files? UJ-3 and OKR-5 depend on it: without the tool, a host unknown to the project cannot install a server. | Maintainer | Before E07 is sliced |
 
 **Working agreement for story slicing.** The Product Owner (Sofia), the developer (Amelia) and the architect (Winston) slice each epic into stories together, so that the stories and the build do not drift apart.
 
