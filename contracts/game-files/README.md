@@ -134,7 +134,7 @@ calls.
 | Size | Content |
 |---|---|
 | 2 | Offset of the function name |
-| 2 | Offset of the name of the script that has it, which may be an empty text |
+| 2 | Offset of the name of the script that has it, which may be an empty text; what an empty one means is not described |
 | 2 | Number of places |
 | 1 | Not described |
 | 1 | Flags, meaning unknown |
@@ -160,7 +160,8 @@ A file that breaks one of these rules is refused.
 - The first 8 bytes are those of the header above.
 - Both sizes in the header are the size of the file, so that a cut file is
   always detected.
-- The code, every table and every text lie inside the file.
+- The code, and every table and text that the server reads, lie inside the
+  file.
 - The first instruction of a function and every place lie inside the code.
 - The names and texts that the server reads are, added up, no longer than the
   file.
