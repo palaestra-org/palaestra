@@ -3,7 +3,7 @@ title: "Palaestra V1 — Test Strategy"
 template: test-design-system
 label: "Test Strategy"
 version: 4.1.1
-status: draft
+status: final
 created: "2026-12-22"
 updated: "2026-12-23"
 sources:

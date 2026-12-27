@@ -2,10 +2,10 @@
 title: "Palaestra V1 — Architecture Spine"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.2.0
+version: 1.3.0
 status: final
 created: "2026-12-21"
-updated: "2026-12-23"
+updated: "2026-12-24"
 sources:
   - ../prd-palaestra-v1/prd-palaestra-v1.md
   - ../../brief-palaestra-v1/brief-palaestra-v1.md
@@ -44,13 +44,6 @@ This spine holds the technical decisions that epics E01 to E07 of the [Palaestra
 **Inherited invariants** ([full text](../prd-palaestra-v1/prd-palaestra-v1.md#invariants)): bit-exact client compatibility (INV-1), no game assets shipped (INV-2), server authority (INV-3), private server (INV-4), player profile untouched (INV-5), settings without files (INV-6), change history (INV-7), settings apply at the next match (INV-8).
 
 Nouns come from the PRD's [Shared nouns and seams](../prd-palaestra-v1/prd-palaestra-v1.md#shared-nouns-and-seams). The repository holds no code yet, so there is no convention to ratify.
-
-**PRD changes this spine needs** (Product Manager):
-
-| PRD today | Needed change | Cause |
-|---|---|---|
-| The management API holds the match settings and the server settings | The game server holds both | AD-5 |
-| No language named for the web interface | The V1 web interface is in English | Maintainer decision |
 
 ## Coupling radar
 
