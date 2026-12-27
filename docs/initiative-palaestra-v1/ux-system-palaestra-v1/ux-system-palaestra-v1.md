@@ -91,7 +91,6 @@ None of these blocks the setup of the web interface.
 |---|---|---|
 | Which address does the live match show? The server does not know its public address | Architect | E05 screens |
 | How does the live match receive scores and time, and how often? | Architect | E05 screens |
-| "Show" and "Copy password" need the API to send the server password to every signed-in account. Is that accepted? | Maintainer, with the architect | E05 screens |
 | Are the [starting values](EXPERIENCE.md#settings) of the settings right, and which limits does the client impose? | Maintainer, in the game | E05 settings stories |
 | When a match starts with fewer slots than connected players, who leaves? | Architect | E03 stories |
 | Can a member change their own password? V1 scope does not say. Today the only way is to delete the account and add it again | Product manager | E06 design |

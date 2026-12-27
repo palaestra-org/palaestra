@@ -91,6 +91,7 @@ Plain words, short sentences, sentence case. The interface says what is happenin
 
 - One Save changes button sends every change of both screens together. Nothing is saved on its own.
 - Match settings, server name, slots and update rate apply when the next match starts (INV-8). A new password applies to the next player who joins.
+- Every signed-in account can show and copy the server password: V1 has no permissions, and any account can already change it.
 - While a saved value waits for the next match, its row shows the value of the current one: "This match: 30 points". The live match lists the waiting changes under "At the next match".
 - A value is checked as soon as it differs from the saved one. The message stands under its name. Save changes opens the screen that holds the first refused value.
 - With no score limit and no time limit, the screen warns: "This match never ends on its own."
