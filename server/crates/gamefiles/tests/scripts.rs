@@ -491,6 +491,26 @@ fn a_script_cut_anywhere_is_an_error() {
     }
 }
 
+/// With its two sizes right, a cut script is read past its header.
+#[test]
+fn a_script_cut_anywhere_with_sizes_that_follow_never_crashes_the_reader() {
+    // Arrange
+    let folder = common::empty_folder("script_cut_sizes");
+    let bytes = build(MAIN, &sample()).bytes;
+
+    // The second size ends at byte 44.
+    for length in 44..bytes.len() {
+        // Arrange
+        let mut cut = bytes[..length].to_vec();
+        put_u32(&mut cut, 36, length);
+        put_u32(&mut cut, 40, length);
+        write(&folder, MAIN, &cut);
+
+        // Act
+        let _ = read_script(&folder, MAIN);
+    }
+}
+
 #[test]
 fn a_script_that_breaks_the_format_is_an_error() {
     // Arrange
@@ -708,9 +728,24 @@ fn noise_in_place_of_a_script_never_crashes_the_reader() {
 
     for _ in 0..2000 {
         // Arrange
-        let noise: Vec<u8> = (0..random.below(200))
-            .map(|_| random.below(256) as u8)
-            .collect();
+        let length = 64 + random.below(200);
+        let mut noise: Vec<u8> = (0..length).map(|_| random.below(256) as u8).collect();
+        // A valid start and sizes, and offsets and counts small enough for the
+        // tables to be read.
+        noise[..8].copy_from_slice(&MAGIC);
+        for at in [12, 24, 28, 32] {
+            put_u32(&mut noise, at, random.below(length));
+        }
+        let code = random.below(length);
+        put_u32(&mut noise, 20, code);
+        put_u32(&mut noise, 44, random.below(length - code + 1));
+        for at in [36, 40] {
+            put_u32(&mut noise, at, length);
+        }
+        for at in [50, 52, 54] {
+            put_u16(&mut noise, at, random.below(4));
+        }
+        noise[60] = random.below(4) as u8;
         write(&folder, MAIN, &noise);
 
         // Act
