@@ -98,53 +98,117 @@ mod tests {
 
     #[test]
     fn each_piece_is_answered_with_the_mask_of_those_missing() {
+        // Arrange
         let mut upload = StatsUpload::default();
 
+        // Act
         let masks: Vec<u64> = (0..6)
             .map(|number| upload.add(number, 6, &[number]).unwrap())
             .collect();
+        let joined = upload.joined();
 
+        // Assert
         assert_eq!(masks, [62, 60, 56, 48, 32, 0]);
-        assert_eq!(upload.joined(), Some(vec![0, 1, 2, 3, 4, 5]));
+        assert_eq!(joined, Some(vec![0, 1, 2, 3, 4, 5]));
+    }
+
+    #[test]
+    fn an_upload_with_a_piece_missing_joins_nothing() {
+        // Arrange
+        let mut upload = StatsUpload::default();
+
+        // Act
+        let after_the_third = upload.add(2, 3, b"ef");
+        let after_the_first = upload.add(0, 3, b"ab");
+        let joined = upload.joined();
+
+        // Assert
+        assert_eq!(after_the_third, Ok(0b011));
+        assert_eq!(after_the_first, Ok(0b010));
+        assert_eq!(joined, None);
     }
 
     #[test]
     fn pieces_join_in_order_however_they_arrive() {
+        // Arrange
         let mut upload = StatsUpload::default();
-        assert_eq!(upload.add(2, 3, b"ef"), Ok(0b011));
-        assert_eq!(upload.add(0, 3, b"ab"), Ok(0b010));
-        assert_eq!(upload.joined(), None);
+        upload.add(2, 3, b"ef").unwrap();
+        upload.add(0, 3, b"ab").unwrap();
 
-        // A repeated piece keeps the first copy.
-        assert_eq!(upload.add(0, 3, b"zz"), Ok(0b010));
-        assert_eq!(upload.add(1, 3, b"cd"), Ok(0));
+        // Act
+        let missing = upload.add(1, 3, b"cd");
+        let joined = upload.joined();
 
-        assert_eq!(upload.joined(), Some(b"abcdef".to_vec()));
+        // Assert
+        assert_eq!(missing, Ok(0));
+        assert_eq!(joined, Some(b"abcdef".to_vec()));
+    }
+
+    #[test]
+    fn a_repeated_piece_keeps_the_first_copy() {
+        // Arrange
+        let mut upload = StatsUpload::default();
+        upload.add(2, 3, b"ef").unwrap();
+        upload.add(0, 3, b"ab").unwrap();
+
+        // Act
+        let missing = upload.add(0, 3, b"zz");
+        upload.add(1, 3, b"cd").unwrap();
+        let joined = upload.joined();
+
+        // Assert
+        assert_eq!(missing, Ok(0b010));
+        assert_eq!(joined, Some(b"abcdef".to_vec()));
     }
 
     #[test]
     fn a_piece_that_does_not_fit_is_refused_and_changes_nothing() {
+        // Arrange
         let mut upload = StatsUpload::default();
-        // Each refused piece has another count than the upload that follows.
-        assert_eq!(upload.add(0, 0, &[]), Err(StatsError::PieceCount));
-        assert_eq!(upload.add(0, 65, &[]), Err(StatsError::PieceCount));
-        assert_eq!(upload.add(3, 3, &[]), Err(StatsError::PieceNumber));
-        assert_eq!(
-            upload.add(0, 3, &[0; MAX_PIECE_SIZE + 1]),
-            Err(StatsError::TooLarge)
-        );
-        assert_eq!(upload.joined(), None);
 
-        assert_eq!(upload.add(0, 2, &[0; MAX_PIECE_SIZE]), Ok(0b10));
-        assert_eq!(upload.add(1, 3, &[]), Err(StatsError::CountChanged));
-        assert_eq!(upload.add(1, 2, &[]), Ok(0));
+        // Act
+        // Each refused piece has another count than the upload that follows.
+        let no_piece = upload.add(0, 0, &[]);
+        let too_many = upload.add(0, 65, &[]);
+        let beyond = upload.add(3, 3, &[]);
+        let too_large = upload.add(0, 3, &[0; MAX_PIECE_SIZE + 1]);
+        let joined = upload.joined();
+        let next = upload.add(0, 2, &[0; MAX_PIECE_SIZE]);
+
+        // Assert
+        assert_eq!(no_piece, Err(StatsError::PieceCount));
+        assert_eq!(too_many, Err(StatsError::PieceCount));
+        assert_eq!(beyond, Err(StatsError::PieceNumber));
+        assert_eq!(too_large, Err(StatsError::TooLarge));
+        assert_eq!(joined, None);
+        assert_eq!(next, Ok(0b10));
+    }
+
+    #[test]
+    fn a_piece_with_another_count_is_refused_and_changes_nothing() {
+        // Arrange
+        let mut upload = StatsUpload::default();
+        upload.add(0, 2, &[0; MAX_PIECE_SIZE]).unwrap();
+
+        // Act
+        let changed = upload.add(1, 3, &[]);
+        let next = upload.add(1, 2, &[]);
+
+        // Assert
+        assert_eq!(changed, Err(StatsError::CountChanged));
+        assert_eq!(next, Ok(0));
     }
 
     #[test]
     fn the_largest_upload_still_has_a_mask() {
+        // Arrange
         let mut upload = StatsUpload::default();
 
-        assert_eq!(upload.add(0, 64, &[]), Ok(u64::MAX - 1));
+        // Act
+        let missing = upload.add(0, 64, &[]);
+
+        // Assert
+        assert_eq!(missing, Ok(u64::MAX - 1));
     }
 
     proptest! {
@@ -156,7 +220,10 @@ mod tests {
                 0..20,
             )
         ) {
+            // Arrange
             let mut upload = StatsUpload::default();
+
+            // Act
             for (number, count, data) in pieces {
                 let _ = upload.add(number, count, &data);
                 let _ = upload.joined();
