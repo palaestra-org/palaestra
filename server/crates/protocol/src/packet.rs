@@ -237,81 +237,158 @@ mod tests {
     }
 
     #[test]
-    fn a_client_packet_is_read_and_written() {
-        assert_eq!(ClientPacket::read(CLIENT), Ok(client()));
-        assert_eq!(client().to_bytes(), Ok(CLIENT.to_vec()));
+    fn a_client_packet_is_read() {
+        // Act
+        let read = ClientPacket::read(CLIENT);
+
+        // Assert
+        assert_eq!(read, Ok(client()));
     }
 
     #[test]
-    fn a_server_packet_is_read_and_written() {
-        assert_eq!(ServerPacket::read(SERVER), Ok(server()));
-        assert_eq!(server().to_bytes(), Ok(SERVER.to_vec()));
+    fn a_client_packet_is_written() {
+        // Arrange
+        let packet = client();
+
+        // Act
+        let written = packet.to_bytes();
+
+        // Assert
+        assert_eq!(written, Ok(CLIENT.to_vec()));
     }
 
     #[test]
-    fn a_packet_shorter_than_its_fixed_fields_is_refused() {
-        // 16 fixed bytes from a client, 9 from a server.
+    fn a_server_packet_is_read() {
+        // Act
+        let read = ServerPacket::read(SERVER);
+
+        // Assert
+        assert_eq!(read, Ok(server()));
+    }
+
+    #[test]
+    fn a_server_packet_is_written() {
+        // Arrange
+        let packet = server();
+
+        // Act
+        let written = packet.to_bytes();
+
+        // Assert
+        assert_eq!(written, Ok(SERVER.to_vec()));
+    }
+
+    #[test]
+    fn a_client_packet_shorter_than_its_fixed_fields_is_refused() {
+        // 16 fixed bytes.
         for length in 0..16 {
+            // Act
             let result = ClientPacket::read(&CLIENT[..length]);
+
+            // Assert
             assert_eq!(result, Err(PacketError::Truncated), "{length}");
         }
+    }
+
+    #[test]
+    fn a_server_packet_shorter_than_its_fixed_fields_is_refused() {
+        // 9 fixed bytes.
         for length in 0..9 {
+            // Act
             let result = ServerPacket::read(&SERVER[..length]);
+
+            // Assert
             assert_eq!(result, Err(PacketError::Truncated), "{length}");
         }
     }
 
     #[test]
     fn a_packet_with_other_flags_is_not_a_whole_message() {
+        // Arrange
         let mut piece = SERVER.to_vec();
         piece[3] = 0xc0;
-        assert_eq!(ServerPacket::read(&piece), Err(PacketError::Flags(0xc)));
-        // A connection message, which starts with `ff ff ff ff`.
-        assert_eq!(
-            ClientPacket::read(&[0xff; 20]),
-            Err(PacketError::Flags(0xf))
-        );
+
+        // Act
+        let result = ServerPacket::read(&piece);
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Flags(0xc)));
+    }
+
+    #[test]
+    fn a_connection_message_is_not_a_packet_in_game() {
+        // Arrange
+        // A connection message starts with `ff ff ff ff`.
+        let datagram = [0xff; 20];
+
+        // Act
+        let result = ClientPacket::read(&datagram);
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Flags(0xf)));
     }
 
     #[test]
     fn an_unknown_compression_byte_is_refused() {
+        // Arrange
         let mut packet = SERVER.to_vec();
         packet[8] = 0x02;
 
-        assert_eq!(
-            ServerPacket::read(&packet),
-            Err(PacketError::Compression(2))
-        );
+        // Act
+        let result = ServerPacket::read(&packet);
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Compression(2)));
     }
 
     #[test]
     fn a_sequence_number_never_spills_into_the_flags() {
+        // Arrange
         let largest = ServerPacket {
             sequence: MAX_SEQUENCE,
             ..server()
         };
-        let written = largest.to_bytes().unwrap();
-        assert_eq!(written[..4], [0xff, 0xff, 0xff, 0x0f]);
-        assert_eq!(ServerPacket::read(&written), Ok(largest));
 
+        // Act
+        let written = largest.to_bytes().unwrap();
+        let read = ServerPacket::read(&written);
+
+        // Assert
+        assert_eq!(written[..4], [0xff, 0xff, 0xff, 0x0f]);
+        assert_eq!(read, Ok(largest));
+    }
+
+    #[test]
+    fn a_sequence_number_too_large_is_not_written() {
+        // Arrange
         let too_large = ServerPacket {
             sequence: MAX_SEQUENCE + 1,
             ..server()
         };
-        assert_eq!(too_large.to_bytes(), Err(PacketError::Sequence));
+
+        // Act
+        let result = too_large.to_bytes();
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Sequence));
     }
 
     #[test]
     fn printing_a_packet_shows_no_body() {
-        let printed = format!("{:?} {:?}", client(), server());
+        // Arrange
+        let (client, server) = (client(), server());
 
+        // Act
+        let printed = format!("{client:?} {server:?}");
+
+        // Assert
         assert!(printed.contains("Body(2 bytes)"), "{printed}");
         assert!(!printed.contains("170"), "{printed}");
     }
 
     proptest! {
         #[test]
-        fn any_packet_survives_being_written_and_read(
+        fn any_client_packet_survives_being_written_and_read(
             sequence in 0..=MAX_SEQUENCE,
             qport in any::<u16>(),
             unknown in any::<u8>(),
@@ -319,6 +396,7 @@ mod tests {
             compressed in any::<bool>(),
             body in prop::collection::vec(any::<u8>(), 0..2_000),
         ) {
+            // Arrange
             let compression = if compressed {
                 Compression::Compressed
             } else {
@@ -333,34 +411,69 @@ mod tests {
                 compression,
                 body: Body(&body),
             };
-            let written = client.to_bytes().unwrap();
-            prop_assert_eq!(ClientPacket::read(&written), Ok(client));
 
+            // Act
+            let written = client.to_bytes().unwrap();
+            let read = ClientPacket::read(&written);
+
+            // Assert
+            prop_assert_eq!(read, Ok(client));
+        }
+
+        #[test]
+        fn any_server_packet_survives_being_written_and_read(
+            sequence in 0..=MAX_SEQUENCE,
+            last_client_command in any::<u32>(),
+            compressed in any::<bool>(),
+            body in prop::collection::vec(any::<u8>(), 0..2_000),
+        ) {
+            // Arrange
+            let compression = if compressed {
+                Compression::Compressed
+            } else {
+                Compression::Clear
+            };
             let server = ServerPacket {
                 sequence,
                 message: ServerMessage {
-                    last_client_command: first,
+                    last_client_command,
                     compression,
                     body: Body(&body),
                 },
             };
+
+            // Act
             let written = server.to_bytes().unwrap();
-            prop_assert_eq!(ServerPacket::read(&written), Ok(server));
+            let read = ServerPacket::read(&written);
+
+            // Assert
+            prop_assert_eq!(read, Ok(server));
         }
 
         // E01-REQ-08
         #[test]
         fn random_bytes_never_panic(
-            mut datagram in prop::collection::vec(any::<u8>(), 0..2_000),
+            datagram in prop::collection::vec(any::<u8>(), 0..2_000),
         ) {
+            // Act
             let _ = ClientPacket::read(&datagram);
             let _ = ServerPacket::read(&datagram);
+        }
+
+        // E01-REQ-08
+        #[test]
+        fn random_fields_behind_the_flags_of_a_whole_message_never_panic(
+            mut datagram in prop::collection::vec(any::<u8>(), 0..2_000),
+        ) {
+            // Arrange
             // Force the flags, so that the other fields get random values too.
             if datagram.len() > 3 {
                 datagram[3] &= 0x0f;
-                let _ = ClientPacket::read(&datagram);
-                let _ = ServerPacket::read(&datagram);
             }
+
+            // Act
+            let _ = ClientPacket::read(&datagram);
+            let _ = ServerPacket::read(&datagram);
         }
     }
 }
