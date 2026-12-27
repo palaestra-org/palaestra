@@ -1,0 +1,5 @@
+# rustup reads this file and installs what is missing.
+[toolchain]
+channel = "1.100.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

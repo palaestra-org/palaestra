@@ -93,9 +93,9 @@ footer a{color:inherit}
 <tr><td>The server cannot hold 18 players</td><td data-l="Tests">Short load run in the pipeline</td><td data-l="Not seen">Final figures, on a dedicated machine</td></tr>
 <tr><td>Cheat checks punish honest players</td><td data-l="Tests">Each forged command has an honest twin that must pass</td><td data-l="Not seen">Corrections in real play, with 0 as the target</td></tr>
 <tr><td>A stranger controls the server from the web</td><td data-l="Tests">Check every route</td><td data-l="Not seen">Nothing</td></tr>
-<tr><td>A game file is published</td><td data-l="Tests">Refuse files by extension, content and size</td><td data-l="Not seen">A file pushed without the local command, or one the check does not recognise</td></tr>
+<tr><td>A game file is published</td><td data-l="Tests">None: Git ignores the usual files</td><td data-l="Not seen">A file added by force or renamed: reviewers look for it</td></tr>
 </tbody></table></div>
-<p class="gap"><span class="warn">The last risk cannot be closed.</span> The repository is public: when the pipeline refuses a file, it is already published. Run the local command before you push.</p>
+<p class="gap"><span class="warn">The last risk cannot be closed.</span> The repository is public: when a reviewer sees a game file, it is already published.</p>
 </div></section>
 
 <section class="band"><div class="in">
@@ -152,13 +152,12 @@ footer a{color:inherit}
 <h2>Still open</h2>
 <ul class="plain">
 <li><b>The 22 ms limit.</b> Nobody has measured our server yet. If zero longer gaps is out of reach on a healthy machine, the figures go to the maintainer. No one loosens the rule alone.</li>
-<li><b>The size above which a file is refused.</b> The story on the test pipeline sets it.</li>
 <li><b>Counting refused updates.</b> Seen with one player in a still world. Story 1 checks it there, story 5 checks it with players who move.</li>
 <li><b>NestJS 12 with Vitest.</b> It may need one more setting. The first API story finds out.</li>
 </ul>
 </div></section>
 
-<footer class="band"><div class="in"><p>Reading view of version 4.1.1, 2026-12-23. The reference is <a href="test-strategy-palaestra-v1.md">test-strategy-palaestra-v1.md</a>.</p></div></footer>
+<footer class="band"><div class="in"><p>Reading view of version 4.2.0, 2026-12-27. The reference is <a href="test-strategy-palaestra-v1.md">test-strategy-palaestra-v1.md</a>.</p></div></footer>
 
 <script>
 {
@@ -171,10 +170,9 @@ const cases=[
 ["API and web contract",[0,1,1,1],"Both sides of the contract are tested."],
 ["Docker",[0,0,0,1],"The real Compose files are started."],
 ["Shared pnpm files",[0,1,1,1],"The API and the web interface share these files."],
-["The pipeline itself",[1,1,1,1],"Everything runs, to check that the pipeline still works."],
-["Any other file",[1,1,1,1],"Nobody planned for this path, so everything runs."],
-["Documentation",[0,0,0,0],"No test to run, except the refusal of game files, which runs on every pull request."],
-["Merge to main",[1,1,1,1],"Everything runs: two pull requests can each pass and break together. If it fails, nothing else is merged until it is repaired."]];
+["Any other file",[0,0,0,0],"No application lists this path, so nothing runs."],
+["Documentation",[0,0,0,0],"No test to run."],
+["Merge to main",[1,1,1,1],"The checks of the applications it touches run again: two pull requests can each pass and break together. If one fails, nothing else is merged until it is repaired."]];
 const $=id=>document.getElementById(id);
 $("pick").innerHTML=cases.map((c,i)=>`<label><input type="radio" name="zone" id="zone${i}" value="${i}"${i?"":" checked"}><span>${c[0]}</span></label>`).join("");
 const show=i=>{

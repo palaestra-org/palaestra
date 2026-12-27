@@ -1,0 +1,51 @@
+name: Server CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - server/**
+      - .github/workflows/server-ci.yml
+  push:
+    branches: [main]
+    paths:
+      - server/**
+      - .github/workflows/server-ci.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: server
+
+jobs:
+  server:
+    name: Server CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: rustup toolchain install
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      # Before lint, which also stops on a build error.
+      - name: Build
+        run: cargo build --workspace --all-targets --locked
+
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- --deny warnings
+
+      - name: Unit and integration tests
+        run: cargo test --workspace --locked
