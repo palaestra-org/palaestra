@@ -310,66 +310,151 @@ mod tests {
     }
 
     #[test]
-    fn a_piece_and_its_answer_are_read_and_written() {
-        assert_eq!(Piece::read(PIECE), Ok(piece()));
-        assert_eq!(piece().to_bytes(), Ok(PIECE.to_vec()));
+    fn a_piece_is_read() {
+        // Act
+        let read = Piece::read(PIECE);
 
+        // Assert
+        assert_eq!(read, Ok(piece()));
+    }
+
+    #[test]
+    fn a_piece_is_written() {
+        // Arrange
+        let piece = piece();
+
+        // Act
+        let written = piece.to_bytes();
+
+        // Assert
+        assert_eq!(written, Ok(PIECE.to_vec()));
+    }
+
+    #[test]
+    fn a_piece_is_answered_with_its_fields_and_the_pieces_received() {
+        // Arrange
+        let piece = piece();
+
+        // Act
+        let written = piece.answer(0x1234, 0b11_1111).to_bytes();
+
+        // Assert
+        assert_eq!(written, Ok(ANSWERED.to_vec()));
+    }
+
+    #[test]
+    fn an_answer_is_read() {
+        // Arrange
         let answer = piece().answer(0x1234, 0b11_1111);
-        assert_eq!(answer.to_bytes(), Ok(ANSWERED.to_vec()));
-        assert_eq!(PieceAnswer::read(ANSWERED), Ok(answer));
+
+        // Act
+        let read = PieceAnswer::read(ANSWERED);
+
+        // Assert
+        assert_eq!(read, Ok(answer));
     }
 
     #[test]
     fn a_piece_of_a_large_update_has_its_own_flags() {
+        // Arrange
         let update = Piece {
             kind: PieceKind::Update,
             ..piece()
         };
-        let written = update.to_bytes().unwrap();
 
+        // Act
+        let written = update.to_bytes().unwrap();
+        let read = Piece::read(&written);
+
+        // Assert
         assert_eq!(written[3], 0x80);
-        assert_eq!(Piece::read(&written), Ok(update));
+        assert_eq!(read, Ok(update));
     }
 
     #[test]
     fn a_message_is_cut_into_full_pieces_and_a_rest() {
-        let datagrams = cut(9, PieceKind::OpeningState, &message(6_260)).unwrap();
+        // Arrange
+        let sent = message(6_260);
 
+        // Act
+        let datagrams = cut(9, PieceKind::OpeningState, &sent).unwrap();
+
+        // Assert
         let sizes: Vec<usize> = datagrams
             .iter()
             .map(|datagram| Piece::read(datagram).unwrap().data.0.len())
             .collect();
         assert_eq!(sizes, [1_232, 1_232, 1_232, 1_232, 1_232, 100]);
-        let exact = cut(9, PieceKind::OpeningState, &message(2 * PIECE_SIZE));
-        assert_eq!(exact.unwrap().len(), 2);
     }
 
     #[test]
-    fn the_client_names_every_piece_received_and_gets_the_message_back() {
+    fn a_message_that_fills_its_pieces_has_no_rest() {
+        // Arrange
+        let sent = message(2 * PIECE_SIZE);
+
+        // Act
+        let datagrams = cut(9, PieceKind::OpeningState, &sent);
+
+        // Assert
+        assert_eq!(datagrams.unwrap().len(), 2);
+    }
+
+    #[test]
+    fn the_client_names_every_piece_received_so_far() {
+        // Arrange
+        let datagrams = cut(9, PieceKind::OpeningState, &message(6_260)).unwrap();
+        let mut reassembly = Reassembly::default();
+
+        // Act
+        let answers = join(&datagrams[..5], &mut reassembly);
+        let joined = reassembly.message();
+
+        // Assert
+        assert_eq!(answers, [0x01, 0x03, 0x07, 0x0f, 0x1f]);
+        assert_eq!(joined, None);
+    }
+
+    #[test]
+    fn the_client_gets_the_message_back_with_the_last_piece() {
+        // Arrange
         let sent = message(6_260);
         let datagrams = cut(9, PieceKind::OpeningState, &sent).unwrap();
         let mut reassembly = Reassembly::default();
+        join(&datagrams[..5], &mut reassembly);
 
-        let answers = join(&datagrams[..5], &mut reassembly);
-        assert_eq!(answers, [0x01, 0x03, 0x07, 0x0f, 0x1f]);
-        assert_eq!(reassembly.message(), None);
+        // Act
+        let answers = join(&datagrams[5..], &mut reassembly);
+        let joined = reassembly.message();
 
-        assert_eq!(join(&datagrams[5..], &mut reassembly), [0x3f]);
-        assert_eq!(reassembly.message(), Some(sent));
+        // Assert
+        assert_eq!(answers, [0x3f]);
+        assert_eq!(joined, Some(sent));
+    }
+
+    #[test]
+    fn the_largest_message_is_named_whole_by_its_last_answer() {
+        // Arrange
+        let largest = message(MAX_PIECES * PIECE_SIZE);
+        let datagrams = cut(9, PieceKind::OpeningState, &largest).unwrap();
+        let mut reassembly = Reassembly::default();
+
+        // Act
+        let answers = join(&datagrams, &mut reassembly);
+
+        // Assert
+        assert_eq!(answers.last(), Some(&u128::MAX));
     }
 
     #[test]
     fn a_message_beyond_what_an_answer_can_name_is_refused() {
-        let largest = message(MAX_PIECES * PIECE_SIZE);
-        let datagrams = cut(9, PieceKind::OpeningState, &largest).unwrap();
-        let mut reassembly = Reassembly::default();
-        assert_eq!(join(&datagrams, &mut reassembly).last(), Some(&u128::MAX));
-
+        // Arrange
         let too_large = message(MAX_PIECES * PIECE_SIZE + 1);
-        assert_eq!(
-            cut(9, PieceKind::OpeningState, &too_large),
-            Err(PacketError::TooLarge)
-        );
+
+        // Act
+        let result = cut(9, PieceKind::OpeningState, &too_large);
+
+        // Assert
+        assert_eq!(result, Err(PacketError::TooLarge));
     }
 
     #[test]
@@ -381,105 +466,190 @@ mod tests {
             (8, 2),    // another size than the data
         ];
         for (offset, value) in cases {
+            // Arrange
             let mut datagram = PIECE.to_vec();
             datagram[offset] = value;
-            assert_eq!(
-                Piece::read(&datagram),
-                Err(PacketError::Piece),
-                "byte {offset}"
-            );
+
+            // Act
+            let result = Piece::read(&datagram);
+
+            // Assert
+            assert_eq!(result, Err(PacketError::Piece), "byte {offset}");
         }
     }
 
     #[test]
     fn a_piece_beyond_what_an_answer_can_name_is_refused() {
+        // Arrange
         let beyond = Piece {
             number: 128,
             last: 128,
             ..piece()
         };
 
-        assert_eq!(beyond.to_bytes(), Err(PacketError::Piece));
+        // Act
+        let result = beyond.to_bytes();
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Piece));
     }
 
     #[test]
-    fn a_piece_larger_than_a_full_one_is_refused() {
+    fn a_piece_larger_than_a_full_one_is_not_read() {
+        // Arrange
         let data = [0; PIECE_SIZE + 1];
         // Size 1233, followed by as many bytes.
         let datagram = [&PIECE[..8], &[0xd1, 0x04], &data].concat();
-        assert_eq!(Piece::read(&datagram), Err(PacketError::Piece));
 
+        // Act
+        let result = Piece::read(&datagram);
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Piece));
+    }
+
+    #[test]
+    fn a_piece_larger_than_a_full_one_is_not_written() {
+        // Arrange
+        let data = [0; PIECE_SIZE + 1];
         let large = Piece {
             data: Body(&data),
             ..piece()
         };
-        assert_eq!(large.to_bytes(), Err(PacketError::Piece));
+
+        // Act
+        let result = large.to_bytes();
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Piece));
     }
 
     #[test]
-    fn a_piece_that_is_not_full_is_refused_unless_it_is_the_last() {
+    fn a_piece_that_is_not_full_is_not_written_unless_it_is_the_last() {
+        // Arrange
         // Piece 2 of 6 with 3 bytes would leave a hole in the message.
         let short = Piece {
             number: 2,
             ..piece()
         };
-        assert_eq!(short.to_bytes(), Err(PacketError::Piece));
-        assert_eq!(Reassembly::default().add(&short), Err(PacketError::Piece));
+
+        // Act
+        let result = short.to_bytes();
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Piece));
+    }
+
+    #[test]
+    fn a_piece_that_is_not_full_is_not_joined_unless_it_is_the_last() {
+        // Arrange
+        // Piece 2 of 6 with 3 bytes would leave a hole in the message.
+        let short = Piece {
+            number: 2,
+            ..piece()
+        };
+        let mut reassembly = Reassembly::default();
+
+        // Act
+        let result = reassembly.add(&short);
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Piece));
     }
 
     #[test]
     fn a_piece_of_another_message_is_not_mixed_in() {
+        // Arrange
         let mut reassembly = Reassembly::default();
         reassembly.add(&piece()).unwrap();
-
         let other = Piece {
             sequence: 10,
             ..piece()
         };
-        assert_eq!(reassembly.add(&other), Err(PacketError::OtherMessage));
+
+        // Act
+        let result = reassembly.add(&other);
+
+        // Assert
+        assert_eq!(result, Err(PacketError::OtherMessage));
+    }
+
+    #[test]
+    fn a_piece_that_counts_the_pieces_differently_is_refused() {
+        // Arrange
+        let mut reassembly = Reassembly::default();
+        reassembly.add(&piece()).unwrap();
         let shorter = Piece {
             number: 4,
             last: 4,
             ..piece()
         };
-        assert_eq!(reassembly.add(&shorter), Err(PacketError::Piece));
+
+        // Act
+        let result = reassembly.add(&shorter);
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Piece));
     }
 
     proptest! {
         // E01-REQ-08
         #[test]
-        fn random_bytes_never_panic(mut datagram in prop::collection::vec(any::<u8>(), 0..1_500)) {
+        fn random_bytes_never_panic(datagram in prop::collection::vec(any::<u8>(), 0..1_500)) {
+            // Act
             let _ = PieceAnswer::read(&datagram);
             let _ = Piece::read(&datagram);
+        }
+
+        // E01-REQ-08
+        #[test]
+        fn a_full_piece_with_random_fields_never_panics(
+            mut datagram in prop::collection::vec(any::<u8>(), 28..1_500),
+        ) {
+            // Arrange
             // Force the flags and the size of a full piece, so that the other
             // fields are read with random values.
-            if datagram.len() >= 28 {
-                let full_size = (PIECE_SIZE as u16).to_le_bytes();
-                datagram[3] = 0xc0;
-                datagram[6..8].copy_from_slice(&full_size);
-                let size = (datagram.len() - 10) as u16;
-                datagram[8..10].copy_from_slice(&size.to_le_bytes());
-                let _ = Piece::read(&datagram);
+            let full_size = (PIECE_SIZE as u16).to_le_bytes();
+            datagram[3] = 0xc0;
+            datagram[6..8].copy_from_slice(&full_size);
+            let size = (datagram.len() - 10) as u16;
+            datagram[8..10].copy_from_slice(&size.to_le_bytes());
 
-                datagram.truncate(28);
-                datagram[3] = 0xa0;
-                datagram[8..10].copy_from_slice(&full_size);
-                let _ = PieceAnswer::read(&datagram);
-            }
+            // Act
+            let _ = Piece::read(&datagram);
+        }
+
+        // E01-REQ-08
+        #[test]
+        fn an_answer_with_random_fields_never_panics(
+            mut datagram in prop::collection::vec(any::<u8>(), 28),
+        ) {
+            // Arrange
+            let full_size = (PIECE_SIZE as u16).to_le_bytes();
+            datagram[3] = 0xa0;
+            datagram[6..8].copy_from_slice(&full_size);
+            datagram[8..10].copy_from_slice(&full_size);
+
+            // Act
+            let _ = PieceAnswer::read(&datagram);
         }
 
         #[test]
         fn pieces_join_in_any_order(length in 1..20_000_usize, rotation in 0..20_usize) {
+            // Arrange
             let sent = message(length);
             let mut datagrams = cut(9, PieceKind::Update, &sent).unwrap();
             let count = datagrams.len();
             datagrams.rotate_left(rotation % count);
             datagrams.reverse();
-
             let mut reassembly = Reassembly::default();
-            join(&datagrams, &mut reassembly);
 
-            prop_assert_eq!(reassembly.message(), Some(sent));
+            // Act
+            join(&datagrams, &mut reassembly);
+            let joined = reassembly.message();
+
+            // Assert
+            prop_assert_eq!(joined, Some(sent));
         }
     }
 }
