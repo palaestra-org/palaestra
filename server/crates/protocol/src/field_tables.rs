@@ -44,15 +44,21 @@ mod tests {
 
     #[test]
     fn the_checksum_of_the_known_tables_is_accepted() {
-        assert_eq!(check(Some(b"-1413969007")), Ok(()));
+        // Act
+        let result = check(Some(b"-1413969007"));
+
+        // Assert
+        assert_eq!(result, Ok(()));
     }
 
     // E01-REQ-06
     #[test]
     fn a_checksum_one_bit_away_is_refused_with_the_cause() {
+        // Act
         // -1413969007 with its lowest bit changed.
         let refusal = check(Some(b"-1413969008")).unwrap_err();
 
+        // Assert
         assert_eq!(refusal.checksum, Some(-1_413_969_008));
         assert_eq!(
             refusal.to_string(),
@@ -63,8 +69,10 @@ mod tests {
     #[test]
     fn a_client_without_a_checksum_number_is_refused() {
         for sent in [None, Some(&b""[..]), Some(b"tables"), Some(b"99999999999")] {
+            // Act
             let refusal = check(sent).unwrap_err();
 
+            // Assert
             assert_eq!(refusal.checksum, None);
             assert_eq!(
                 refusal.to_string(),
