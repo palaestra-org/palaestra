@@ -2,10 +2,10 @@
 title: "Palaestra V1 — Test Strategy"
 template: test-design-system
 label: "Test Strategy"
-version: 4.1.1
+version: 4.2.0
 status: final
 created: "2026-12-22"
-updated: "2026-12-23"
+updated: "2026-12-27"
 sources:
   - ../initiative-palaestra-v1/prd-palaestra-v1/prd-palaestra-v1.md
   - ../initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md
@@ -69,11 +69,11 @@ The [PRD](../initiative-palaestra-v1/prd-palaestra-v1/prd-palaestra-v1.md) (OKR-
 | 5 | One thread cannot hold 18 players (AD-9) | OKR-3 | Load from the first story that moves players | Final figures, on a dedicated machine |
 | 6 | Cheat checks punish honest players (E04) | OKR-2 | Each forged command has an honest twin that must pass | Corrections in every session, with 0 as the target |
 | 7 | A stranger controls the server from the web | INV-7, AD-14, AD-15 | Tests over every route | Nothing |
-| 8 | A game file is published | INV-2 | The refusal of forbidden files, in the local command and in the pipeline | **A file pushed without the local command, or one the check does not recognise** |
+| 8 | A game file is published | INV-2 | None: `.gitignore` blocks the usual files | **A file added by force or renamed: reviewers look for it** |
 
 Risks 1 to 4 are the price of a suite that anyone can run: between two sessions, a regression that only shows with the real client or files goes unseen. Short and frequent sessions limit it.
 
-Risk 8 cannot be closed. The repository is public, so a pushed file is already published when the pipeline refuses it. Only the local command, run before the push, prevents it. The check looks at the extension, the signature of known formats and the size, because a renamed file keeps its content. Script text pasted into an ordinary file still passes: reviewers look for it.
+Risk 8 cannot be closed. The repository is public, so a pushed file is already published when a reviewer sees it.
 
 There is no coverage percentage. The list of missing engine functions, in the startup log, must only get shorter.
 
@@ -97,32 +97,29 @@ Terms used below:
 - **Gap:** more than one interval plus 5 ms between two updates to one player, about 22 ms at 60 per second.
 - **Unusable delta:** an update built on an earlier one that the client no longer holds, so the client cannot decode it.
 
-- One documented command per area runs the same checks locally as in the pipeline, with the refusal of forbidden files.
+- Running the tests locally is the contributor's choice. The pipeline runs them on every pull request that touches the application.
 - Shared machines have uneven speed, so no pipeline test asserts real time. Code reads time from a clock that tests replace.
 
 ## Pipelines
 
-A pull request runs only the checks of the areas it touches. The pipeline of the game server opens E01, before any game code.
+Each application has its own workflow, `.github/workflows/<application>-ci.yml`. A pull request runs only the checks of the applications it touches. The pipeline of the game server opens E01, before any game code.
 
-| Changed files | Forbidden files | Server | API | Web | End to end |
-|---|---|---|---|---|---|
-| `server/` | Yes | Yes | | | Only for `server/crates/control` and `server/crates/server` |
-| `api/` | Yes | | Yes | | Yes |
-| `webapp/` | Yes | | | Yes | Yes |
-| `contracts/proto/` | Yes | Yes | Yes | | Yes |
-| `contracts/web-api/` | Yes | | Yes | Yes | Yes |
-| `docker/` | Yes | | | | Yes |
-| Root `package.json`, pnpm lock file, `pnpm-workspace.yaml` | Yes | | Yes | Yes | Yes |
-| The workflow itself | Yes | Yes | Yes | Yes | Yes |
-| `docs/` and Markdown files only | Yes | | | | |
-| Any path not listed here | Yes | Yes | Yes | Yes | Yes |
+| Changed files | Server | API | Web | End to end |
+|---|---|---|---|---|
+| `server/` | Yes | | | Only for `server/crates/control` and `server/crates/server` |
+| `api/` | | Yes | | Yes |
+| `webapp/` | | | Yes | Yes |
+| `contracts/proto/` | Yes | Yes | | Yes |
+| `contracts/web-api/` | | Yes | Yes | Yes |
+| `docker/` | | | | Yes |
+| Root `package.json`, pnpm lock file, `pnpm-workspace.yaml` | | Yes | Yes | Yes |
+| The workflow of an application | That application only | | | |
+| Documentation, and any path not listed here | | | | |
 
-- The refusal of forbidden files runs on every pull request: a game file can be added anywhere. See [risk 8](#where-to-test-hardest) for what it cannot do.
-- Every merge to `main` runs everything, because two pull requests can each pass and break together.
+- A merge to `main` runs the same checks again, because two pull requests can each pass and break together.
 - **A red `main` comes first.** Nothing else is merged until a pull request repairs it or reverts the cause.
-- GitHub blocks a merge while a mandatory check has not run. So one workflow always starts, finds the areas touched, and ends with a single result. Only that result is mandatory.
-- That final job runs even when an earlier job failed (`always()`). It first requires that finding the areas succeeded: otherwise every area is skipped and a broken pull request turns green. It accepts an area that was skipped because nothing touched it. It fails when an area that had to run failed or was cancelled. Without this, a failure would skip the final job, and GitHub counts a skipped job as a success.
-- **End-to-end tests** run the real product started by Compose, most of them through a browser. They are slow and break easily, so they stay few, start only when the faster checks pass, and keep a trace when they fail. An unstable one is repaired or removed, never retried until green.
+- Each workflow has a path filter, so nothing starts when the application did not change. No check is mandatory, because GitHub blocks a merge when a mandatory check does not start. The maintainer does not merge a red pull request.
+- **End-to-end tests** run the real product started by Compose, most of them through a browser. They are slow and break easily, so they stay few and keep a trace when they fail. An unstable one is repaired or removed, never retried until green.
 - There is no automated end-to-end test with the real game client. The simulated client is the closest: it joins, moves and leaves over the network, as an integration test of the server.
 
 ## When to write the test
@@ -273,7 +270,6 @@ Nothing else until a need shows. In particular: no contract-testing service (one
 | Point | Current choice | Settled by |
 |---|---|---|
 | Can the server hold 0 gaps? | Not measured yet | Maintainer, after the first E01 load figures |
-| Size above which the forbidden files check refuses a file | None yet | Story on the test pipeline |
 | Counting refused updates through acknowledgements, still world | Seen with one player | E01 story 1 (a player joins) |
 | The same count in a moving world | Not seen. If it fails, play that session at 20 updates per second | E01 story 5 (two players see each other move) |
 | Nest 12 with Vitest may need an extra transform for decorators | Not checked | First API story |

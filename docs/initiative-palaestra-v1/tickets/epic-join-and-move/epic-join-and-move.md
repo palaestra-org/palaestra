@@ -99,10 +99,10 @@ Two friends move around Nuketown together at 60 updates per second, with less di
 - **E01-REQ-55 — Repeatable movement:** WHEN two runs receive the same inputs, the game server shall produce the same world state after every input.
 - **E01-REQ-56 — No game files:** IF a required game file is missing or unreadable, THEN the game server shall answer gRPC, report the file and refuse players.
 - **E01-REQ-57 (OKR-3) — Load with moving players:** WHILE 18 simulated clients move and see each other, the game server shall report updates sent on time, CPU and memory.
-- **E01-REQ-58 — Checks on pull requests:** WHEN a pull request to `main` is opened or updated, the pipeline shall run the checks of the areas it touches and report one result on it.
+- **E01-REQ-58 — Checks on pull requests:** WHEN a pull request to `main` is opened or updated, the pipeline of each application shall run its checks if the pull request touches it, and report one result.
 - **E01-REQ-59 — Failed check:** IF the format, lint, build or a test fails, THEN the pipeline shall fail the pull request's check and name the failed step.
 - **E01-REQ-60 — Self-contained tests:** The unit and integration tests shall pass after a `git clone` with the documented tools only, start by themselves every service they need, and need no game files.
-- **E01-REQ-61 — Same checks locally:** One documented command shall run the same checks on a contributor's machine as the pipeline.
+- **E01-REQ-61 — Same tests locally:** `cargo test` in `server/` shall run the same tests on a contributor's machine as the pipeline.
 - **E01-REQ-62 (OKR-3) — No server-caused gap:** WHILE 18 simulated clients move, the game server shall cause no gap above one interval + 5 ms between two updates to one client.
 - **E01-REQ-63 (OKR-1) — Coherent game:** IF a simulated client decodes a state that a coherence check forbids, THEN the simulated client shall fail its run and name the update and the check.
 

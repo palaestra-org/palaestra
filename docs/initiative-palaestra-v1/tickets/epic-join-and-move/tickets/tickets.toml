@@ -4,8 +4,8 @@
 id = 12
 type = "story"
 title = "Every pull request runs the server's tests"
-description = "Each pull request to `main` builds the server, runs its tests and shows the result, before any game code exists. The maintainer makes the check mandatory."
-verify = "A pull request with a failing test on purpose shows a red check and cannot be merged; the same pull request turns green once the test passes."
+description = "Each pull request to `main` builds the server, runs its tests and shows the result, before any game code exists."
+verify = "A pull request with a failing test on purpose shows a red check; the same pull request turns green once the test passes."
 covers = ["E01-REQ-58", "E01-REQ-59", "E01-REQ-60", "E01-REQ-61"]
 okrs = []
 invariants = ["INV-2"]
