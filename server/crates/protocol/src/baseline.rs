@@ -90,20 +90,31 @@ mod tests {
 
     #[test]
     fn one_number_counts_every_message_from_1() {
+        // Arrange
         let mut messages = MessageSequence::default();
 
-        assert_eq!(messages.next_message(), 1);
-        assert_eq!(messages.next_update().number, 2);
-        assert_eq!(messages.next_message(), 3);
+        // Act
+        let first = messages.next_message();
+        let second = messages.next_update();
+        let third = messages.next_message();
+
+        // Assert
+        assert_eq!(first, 1);
+        assert_eq!(second.number, 2);
+        assert_eq!(third, 3);
     }
 
     // E01-REQ-04
     #[test]
     fn a_delta_is_built_on_an_update_acknowledged_1_to_15_messages_old() {
         for age in 1..=15 {
+            // Arrange
             let mut messages = acknowledged_up_to_1();
+
+            // Act
             let update = (0..age).map(|_| messages.next_update()).last().unwrap();
 
+            // Assert
             assert_eq!(update.baseline, Some(1), "age {age}");
             assert_eq!(update.distance(), age as u8);
         }
@@ -112,10 +123,14 @@ mod tests {
     // E01-REQ-05
     #[test]
     fn a_full_update_follows_an_acknowledgement_16_messages_old() {
+        // Arrange
         let mut messages = acknowledged_up_to_1();
+
+        // Act
         // Only the second update, but 16 messages after the first.
         let update = update_numbered(&mut messages, 17);
 
+        // Assert
         assert_eq!(update.baseline, None);
         assert_eq!(update.distance(), 0);
     }
@@ -123,37 +138,58 @@ mod tests {
     // E01-REQ-05
     #[test]
     fn a_full_update_follows_when_nothing_was_acknowledged() {
+        // Arrange
         let mut messages = MessageSequence::default();
 
-        assert_eq!(messages.next_update().baseline, None);
-        assert_eq!(messages.next_update().baseline, None);
+        // Act
+        let first = messages.next_update();
+        let second = messages.next_update();
+
+        // Assert
+        assert_eq!(first.baseline, None);
+        assert_eq!(second.baseline, None);
     }
 
     #[test]
     fn a_late_acknowledgement_does_not_bring_back_an_older_baseline() {
+        // Arrange
         let mut messages = acknowledged_up_to_1();
         messages.next_update();
         messages.acknowledge(2);
-        messages.acknowledge(1);
 
-        assert_eq!(messages.next_update().baseline, Some(2));
+        // Act
+        messages.acknowledge(1);
+        let update = messages.next_update();
+
+        // Assert
+        assert_eq!(update.baseline, Some(2));
     }
 
     #[test]
     fn a_message_without_an_update_is_never_a_baseline() {
+        // Arrange
         let mut messages = acknowledged_up_to_1();
         let number = messages.next_message();
-        messages.acknowledge(number);
 
-        assert_eq!(messages.next_update().baseline, Some(1));
+        // Act
+        messages.acknowledge(number);
+        let update = messages.next_update();
+
+        // Assert
+        assert_eq!(update.baseline, Some(1));
     }
 
     #[test]
     fn an_acknowledgement_of_a_message_never_sent_is_ignored() {
+        // Arrange
         let mut messages = acknowledged_up_to_1();
+
+        // Act
         // 17 would sit in the same place as message 1.
         messages.acknowledge(17);
+        let update = update_numbered(&mut messages, 10);
 
-        assert_eq!(update_numbered(&mut messages, 10).baseline, Some(1));
+        // Assert
+        assert_eq!(update.baseline, Some(1));
     }
 }

@@ -69,12 +69,16 @@ fn play(seed: u64, covered: &mut Covered) -> Result<(), String> {
 
 #[test]
 fn every_delta_stays_in_the_client_history_despite_loss_and_reordering() {
+    // Arrange
     let mut covered = Covered::default();
-    for seed in 0..100 {
-        if let Err(error) = play(seed, &mut covered) {
-            panic!("seed {seed}: {error}");
-        }
-    }
+
+    // Act
+    let result = (0..100).try_for_each(|seed| {
+        play(seed, &mut covered).map_err(|error| format!("seed {seed}: {error}"))
+    });
+
+    // Assert
+    assert_eq!(result, Ok(()));
     assert!(covered.deltas > 0);
     assert!(covered.fallbacks > 0);
     assert!(covered.late_updates > 0);
@@ -91,29 +95,76 @@ fn client_up_to(last: u64) -> ClientHistory {
 
 #[test]
 fn a_baseline_17_messages_old_fails_the_run_and_names_the_update() {
+    // Arrange
     // Message 16 is lost, so update 0 is still in its place: only its age
     // rules it out.
-    let error = client_up_to(15).receive(17, Some(0)).unwrap_err();
+    let mut client = client_up_to(15);
+
+    // Act
+    let error = client.receive(17, Some(0)).unwrap_err();
+
+    // Assert
     assert!(error.starts_with("update 17 is a delta from update 0,"));
-
-    // The same delta arriving after later updates fails too.
-    assert!(client_up_to(20).receive(17, Some(0)).is_err());
-
-    // Messages without an update count: this is only the second update.
-    assert!(client_up_to(1).receive(18, Some(1)).is_err());
 }
 
 #[test]
-fn the_client_holds_a_baseline_15_messages_old_and_not_16() {
-    assert_eq!(client_up_to(14).receive(15, Some(0)), Ok(true));
-    assert!(client_up_to(14).receive(16, Some(0)).is_err());
+fn a_baseline_17_messages_old_fails_after_later_updates_too() {
+    // Arrange
+    let mut client = client_up_to(20);
+
+    // Act
+    let result = client.receive(17, Some(0));
+
+    // Assert
+    assert!(result.is_err());
+}
+
+#[test]
+fn messages_without_an_update_count_in_the_age_of_a_baseline() {
+    // Arrange
+    let mut client = client_up_to(1);
+
+    // Act
+    // Only the second update after the baseline, 17 messages later.
+    let result = client.receive(18, Some(1));
+
+    // Assert
+    assert!(result.is_err());
+}
+
+#[test]
+fn the_client_holds_a_baseline_15_messages_old() {
+    // Arrange
+    let mut client = client_up_to(14);
+
+    // Act
+    let result = client.receive(15, Some(0));
+
+    // Assert
+    assert_eq!(result, Ok(true));
+}
+
+#[test]
+fn the_client_does_not_hold_a_baseline_16_messages_old() {
+    // Arrange
+    let mut client = client_up_to(14);
+
+    // Act
+    let result = client.receive(16, Some(0));
+
+    // Assert
+    assert!(result.is_err());
 }
 
 #[test]
 fn a_baseline_that_never_arrived_fails_the_run() {
+    // Arrange
     let mut client = client_up_to(3);
+
+    // Act
     // Update 4 is lost, and update 5 is built on it.
     let result = client.receive(5, Some(4));
 
+    // Assert
     assert!(result.is_err());
 }
