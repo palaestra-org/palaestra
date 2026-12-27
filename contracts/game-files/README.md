@@ -2,8 +2,8 @@
 
 The game server reads one folder of converted game files at startup
 ([AD-12](../../docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md#ad-12--the-server-reads-converted-game-files)).
-This folder describes its format. It holds no game content: every example is
-invented.
+This folder describes its format. It holds no game file. The examples are
+made up, apart from a few of the game's names, such as `mp_dm_spawn`.
 
 The `gamefiles` crate reads this format. The compiled scripts and the map's
 collision are not described yet.
