@@ -3,6 +3,7 @@
 
 mod common;
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -165,6 +166,22 @@ fn write(folder: &Path, name: &str, bytes: &[u8]) {
     let file = script_file(folder, name);
     fs::create_dir_all(file.parent().unwrap()).unwrap();
     fs::write(file, bytes).unwrap();
+}
+
+/// Every file and folder under `folder`, with the content of each file.
+fn contents(folder: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
+    let mut found = BTreeMap::new();
+    for entry in fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            found.extend(contents(&path));
+            found.insert(path, None);
+        } else {
+            let content = fs::read(&path).unwrap();
+            found.insert(path, Some(content));
+        }
+    }
+    found
 }
 
 /// Reading the main script gave an error about its content that names it.
@@ -408,6 +425,37 @@ fn a_script_that_cannot_be_read_is_an_error_and_not_a_missing_one() {
         matches!(&error, Error::Unreadable { file, .. } if *file == script_file(&folder, MAIN)),
         "{error:?}"
     );
+}
+
+#[test]
+fn reading_scripts_leaves_the_folder_as_it_was() {
+    // Arrange
+    let folder = common::empty_folder("script_nothing_written");
+    // The scripts it includes and calls have no file.
+    write(&folder, MAIN, &build(MAIN, &sample()).bytes);
+    let before = contents(&folder);
+
+    // Act
+    let result = read_scripts(&folder, &[MAIN]);
+
+    // Assert
+    result.unwrap();
+    assert_eq!(contents(&folder), before);
+}
+
+#[test]
+fn a_failed_read_of_scripts_leaves_the_folder_as_it_was() {
+    // Arrange
+    let folder = common::empty_folder("script_nothing_written_on_failure");
+    write(&folder, MAIN, b"not a script");
+    let before = contents(&folder);
+
+    // Act
+    let result = read_scripts(&folder, &[MAIN]);
+
+    // Assert
+    result.unwrap_err();
+    assert_eq!(contents(&folder), before);
 }
 
 #[test]
