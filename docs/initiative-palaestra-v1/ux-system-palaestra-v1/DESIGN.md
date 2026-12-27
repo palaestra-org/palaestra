@@ -3,7 +3,7 @@ name: Dromos
 description: Dromos, the design system of the Palaestra V1 web interface. shadcn/ui (Vega, on Base UI) gives behaviour and structure; this file replaces its look.
 status: final
 created: "2026-12-24"
-updated: "2026-12-24"
+updated: "2026-12-27"
 sources:
   - ../prd-palaestra-v1/prd-palaestra-v1.md
   - ../arch-spine-palaestra-v1/arch-spine-palaestra-v1.md

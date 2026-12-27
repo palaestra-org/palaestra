@@ -2,7 +2,7 @@
 name: Palaestra
 status: final
 created: "2026-12-24"
-updated: "2026-12-24"
+updated: "2026-12-27"
 sources:
   - ../prd-palaestra-v1/prd-palaestra-v1.md
   - ../arch-spine-palaestra-v1/arch-spine-palaestra-v1.md
@@ -46,6 +46,8 @@ flowchart LR
 - **Menu.** At the left, in the order above. Its last line holds the account name, the theme icon and the sign-out icon.
 - **Two menu modes.** Always visible, or fully hidden. A small handle on its edge switches between them. A hidden menu slides in when the pointer reaches the left edge, or when the keyboard enters it. There is no mode with icons only.
 - **Accounts** is absent from a member's menu. A member who opens its address goes to the live match. [ASSUMPTION]
+- **The administrator's own account** has no delete button. Without an administrator, the server would ask for a setup code again (AD-15).
+- **Screens arrive epic by epic.** The menu shows only the screens that exist. Until the live match exists, sign-in opens History. [ASSUMPTION]
 - **One window at a time.** A window never opens another one.
 - Each screen has its own address, so that reload and the back button work. [ASSUMPTION]
 
@@ -93,18 +95,18 @@ Plain words, short sentences, sentence case. The interface says what is happenin
 - A value is checked as soon as it differs from the saved one. The message stands under its name. Save changes opens the screen that holds the first refused value.
 - With no score limit and no time limit, the screen warns: "This match never ends on its own."
 
-**Starting values for E05.** The PRD and the architecture give no limits. The mockup uses these.
+**Starting values for E05.** The PRD and the architecture give few limits, so the mockup uses these. A value marked [ASSUMPTION] has not been measured in the game. E05 measures it before it builds the setting, and names the measurement as its source.
 
 | Setting | Values in the mockup | Default | Source |
 |---|---|---|---|
-| Score limit | 1 to 1000 points, or Unlimited | 30 | 1 kill = 1 point and 0 = unlimited: observed in the original. Range and default: [ASSUMPTION] |
-| Time limit | 1 to 1440 minutes, or Unlimited | 10 | Minutes and 0 = unlimited: observed. Range and default: [ASSUMPTION] |
-| Players to start | 1 to 18, never above the slots | 2 | [ASSUMPTION] |
-| Hardcore | On, Off. On sets killcam off, health 30, regeneration None, respawn 7 s | Off | [ASSUMPTION], from third-party copies of the game's settings |
-| Killcam | On, Off | On | [ASSUMPTION], same source |
-| Respawn delay | 0 to 30 seconds | 0 | [ASSUMPTION], same source |
-| Player health | 30, 50, 75, 100, 150, 200 percent | 100 | [ASSUMPTION], same source |
-| Health regeneration | None, Slow, Normal, Fast | Normal | [ASSUMPTION], same source |
+| Score limit | 1 to 1000 points, or Unlimited | 30 | [ASSUMPTION], with 1 kill = 1 point |
+| Time limit | 1 to 1440 minutes, or Unlimited | 10 | [ASSUMPTION] |
+| Players to start | 1 to 18, never above the slots | 2 | 2: brief. Range: [ASSUMPTION] |
+| Hardcore | On, Off. On sets killcam off, health 30, regeneration None, respawn 7 s | Off | [ASSUMPTION] |
+| Killcam | On, Off | On | [ASSUMPTION] |
+| Respawn delay | 0 to 30 seconds | 0 | [ASSUMPTION] |
+| Player health | 30, 50, 75, 100, 150, 200 percent | 100 | [ASSUMPTION] |
+| Health regeneration | None, Slow, Normal, Fast | Normal | [ASSUMPTION] |
 | Server name | Not empty | None | E01-REQ-35 refuses an empty name. Longest name: not known |
 | Password | 1 to 32 characters, without `\`, `"` or `;` | None | [ASSUMPTION]: limits not checked in a real client |
 | Player slots | 1 to 18 | 18 | 18: PRD. 1: maintainer, same as the game server (E01-REQ-40) |
@@ -134,15 +136,21 @@ The game server owns these rules (AD-5). When the game server refuses a value th
 
 | State | Rule |
 |---|---|
+| Two players share the first place | Nobody leads: "Tied at 12 kills", and no orange bar. Rows keep the order that the game server gives |
+| Several problems at once | Show the first that is true: no answer, game file missing, never configured |
+| Restart that does not end | After 60 seconds, "Restarting" becomes "No answer" |
 | Loading | Keep the layout and leave the values empty. Show no spinner before 300 ms. Never show a 0 that is not a real value |
 | Management API unreachable | Keep the last values, dimmed, with "Connection lost. Trying again." Disable every action |
 | Session ended | Go to Sign in, then return to the same screen. Say "You were signed out." |
 | Too many sign-in attempts | Say how long to wait |
 | Save in progress | Disable Save changes and Discard until the answer |
 | Save failed | Keep every typed value. Show the cause in the save bar |
+| One value of a save is refused | Nothing is saved. Show the cause under the refused setting |
+| Slots lowered below Players to start | Refuse it under Player slots, and name the other setting |
 | Two people change settings | Send only the settings that the person changed. The last save wins, and the history shows both |
-| Page closed with unsaved changes | The browser asks for a confirmation |
+| Page closed, or sign-out, with unsaved changes | Ask for a confirmation |
 | Player already gone at kick | Close the window and say "Moss had already left" |
+| Long history | Load the latest entries first, then older ones on demand |
 | Pending history entry | Show "In progress". An entry can stay in this state after a crash (AD-6) |
 
 ## Interaction Primitives

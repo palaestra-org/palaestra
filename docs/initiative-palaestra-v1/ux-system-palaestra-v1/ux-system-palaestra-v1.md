@@ -2,10 +2,10 @@
 title: "Palaestra V1 — Web interface design"
 template: ux-system
 label: "System UX Design"
-version: 1.0.0
+version: 1.1.0
 status: final
 created: "2026-12-24"
-updated: "2026-12-24"
+updated: "2026-12-27"
 companions:
   - DESIGN.md
   - EXPERIENCE.md
@@ -93,5 +93,6 @@ None of these blocks the setup of the web interface.
 | How does the live match receive scores and time, and how often? | Architect | E05 screens |
 | "Show" and "Copy password" need the API to send the server password to every signed-in account. Is that accepted? | Maintainer, with the architect | E05 screens |
 | Are the [starting values](EXPERIENCE.md#settings) of the settings right, and which limits does the client impose? | Maintainer, in the game | E05 settings stories |
+| When a match starts with fewer slots than connected players, who leaves? | Architect | E03 stories |
 | Can a member change their own password? V1 scope does not say. Today the only way is to delete the account and add it again | Product manager | E06 design |
 | Where do the logo files go in the repository? | Maintainer | First web interface story |

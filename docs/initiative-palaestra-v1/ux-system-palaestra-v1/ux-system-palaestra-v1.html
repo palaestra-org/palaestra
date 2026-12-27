@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Reading view of DESIGN.md and EXPERIENCE.md, which are the references. Update them together. -->
+<!-- Reading view of DESIGN.md and EXPERIENCE.md, which are the references. Update them together until the theme file exists; then this page stops changing. -->
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
@@ -153,7 +153,7 @@ dialog.sheet{color:var(--ink);margin:auto}dialog:not([open]){display:none}dialog
 <tr><td>Match settings</td><td>Changes the rules of the next match, with a preview</td><td>Every account</td></tr>
 <tr><td>Server settings</td><td>Changes name, password, slots and update rate, with a preview</td><td>Every account</td></tr>
 <tr><td>History</td><td>Reads who changed what, and when</td><td>Every account</td></tr>
-<tr><td>Accounts</td><td>Adds or deletes an account</td><td>Administrator only</td></tr>
+<tr><td>Accounts</td><td>Adds or deletes an account, never their own</td><td>Administrator only</td></tr>
 </tbody></table>
 <p>Two more screens come before them: Sign in, and Create the administrator, which asks once for the setup code written in the management container's log.</p>
 </div></section>
@@ -178,11 +178,11 @@ dialog.sheet{color:var(--ink);margin:auto}dialog:not([open]){display:none}dialog
 
 <section><div class="in">
 <h2 class="big">Setting values to check in the game</h2>
-<p class="intro">The V1 requirements give few limits. The mockup uses the values below. Those marked "to check" come from third-party copies or from us.</p>
+<p class="intro">The V1 requirements give few limits. The mockup uses the values below. Those marked "to check" have not been measured in the game yet.</p>
 <table class="stack"><thead><tr><th>Setting</th><th>Values</th><th>Default</th><th>How sure</th></tr></thead><tbody>
-<tr><td>Score limit</td><td>1 to 1000 points, or Unlimited</td><td>30</td><td>One kill is one point, and 0 means unlimited: seen in the original. The rest: to check</td></tr>
-<tr><td>Time limit</td><td>1 to 1440 minutes, or Unlimited</td><td>10</td><td>Minutes, and 0 means unlimited: seen in the original. The rest: to check</td></tr>
-<tr><td>Players to start</td><td>1 to 18, never above the slots</td><td>2</td><td>To check</td></tr>
+<tr><td>Score limit</td><td>1 to 1000 points, or Unlimited</td><td>30</td><td>To check, with one kill for one point</td></tr>
+<tr><td>Time limit</td><td>1 to 1440 minutes, or Unlimited</td><td>10</td><td>To check</td></tr>
+<tr><td>Players to start</td><td>1 to 18, never above the slots</td><td>2</td><td>2 is decided. The range: to check</td></tr>
 <tr><td>Hardcore</td><td>On, Off. On sets killcam off, health 30, no regeneration, respawn 7 s</td><td>Off</td><td>To check</td></tr>
 <tr><td>Killcam</td><td>On, Off</td><td>On</td><td>To check</td></tr>
 <tr><td>Respawn delay</td><td>0 to 30 seconds</td><td>0</td><td>To check</td></tr>
@@ -197,13 +197,14 @@ dialog.sheet{color:var(--ink);margin:auto}dialog:not([open]){display:none}dialog
 
 <section class="tint"><div class="in two">
 <div><h2 class="big">Not drawn yet</h2><p>EXPERIENCE.md proposes a rule for each. Whoever designs the screen confirms it.</p><ul class="plain">
-<li>Loading, and connection lost</li><li>Session ended, and too many sign-in attempts</li><li>A save in progress, or refused</li><li>Two people changing settings at the same time</li><li>The page closed with unsaved changes</li><li>A player already gone when kicked</li><li>A history entry left in progress</li></ul>
+<li>Two players sharing the first place</li><li>Several problems at once, and a restart that does not end</li><li>Loading, and connection lost</li><li>Session ended, and too many sign-in attempts</li><li>A save in progress, or refused, and slots lowered below the players to start</li><li>Two people changing settings at the same time</li><li>The page closed, or a sign-out, with unsaved changes</li><li>A player already gone when kicked</li><li>A long history, and an entry left in progress</li></ul>
 <p>The mockup was checked at phone size in a computer browser, not on a real phone.</p></div>
 <div><h2 class="big">Still to decide</h2><ul class="plain">
 <li><b>Architect:</b> which address the live match shows, since the server does not know its public one.</li>
 <li><b>Architect:</b> how the live match receives scores and time, and how often.</li>
 <li><b>Maintainer and architect:</b> whether every signed-in account may read the server password. "Show" and "Copy password" need it.</li>
 <li><b>Maintainer:</b> the setting values above.</li>
+<li><b>Architect:</b> who leaves when a match starts with fewer slots than connected players.</li>
 <li><b>Product manager:</b> whether a member can change their own password.</li>
 <li><b>Maintainer:</b> where the logo files go in the repository.</li></ul></div>
 </div></section>
