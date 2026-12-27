@@ -273,6 +273,23 @@ fn imports_and_texts_with_several_places_or_none_are_all_read() {
 }
 
 #[test]
+fn a_text_that_is_not_utf8_is_returned_as_it_is() {
+    // Arrange
+    let folder = common::empty_folder("script_text_bytes");
+    let script = Invented {
+        texts: &[(b"a\xffb", 1)],
+        ..Invented::default()
+    };
+    write(&folder, MAIN, &build(MAIN, &script).bytes);
+
+    // Act
+    let result = read_script(&folder, MAIN);
+
+    // Assert
+    assert_eq!(result.unwrap().text_references[0].text, b"a\xffb");
+}
+
+#[test]
 fn every_include_is_read_in_order_and_followed() {
     // Arrange
     let folder = common::empty_folder("script_includes");
