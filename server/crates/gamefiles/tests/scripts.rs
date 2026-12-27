@@ -6,7 +6,7 @@ mod common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use gamefiles::{Error, Function, Import, TextReference, read_script, read_scripts};
+use gamefiles::{Error, Function, Import, Script, TextReference, read_script, read_scripts};
 
 /// An invented script, turned into bytes by `build`.
 #[derive(Default)]
@@ -158,11 +158,9 @@ fn write(folder: &Path, name: &str, bytes: &[u8]) {
     fs::write(file, bytes).unwrap();
 }
 
-fn assert_invalid(folder: &Path, bytes: &[u8], case: &str) {
-    write(folder, MAIN, bytes);
-
-    let error = read_script(folder, MAIN).expect_err(case);
-
+/// Reading the main script gave an error about its content that names it.
+fn assert_invalid(folder: &Path, result: Result<Script, Error>, case: &str) {
+    let error = result.expect_err(case);
     assert!(
         matches!(
             &error,
@@ -175,12 +173,16 @@ fn assert_invalid(folder: &Path, bytes: &[u8], case: &str) {
 
 #[test]
 fn a_script_gives_its_includes_functions_imports_and_text_references() {
+    // Arrange
     let folder = common::empty_folder("script_parts");
     let built = build(MAIN, &sample());
     write(&folder, MAIN, &built.bytes);
 
-    let script = read_script(&folder, MAIN).unwrap();
+    // Act
+    let result = read_script(&folder, MAIN);
 
+    // Assert
+    let script = result.unwrap();
     let code = built.code;
     assert_eq!(script.includes, ["maps/mp/invented_include"]);
     assert_eq!(
@@ -230,6 +232,7 @@ fn a_script_gives_its_includes_functions_imports_and_text_references() {
 
 #[test]
 fn includes_and_imports_are_followed_from_the_first_scripts() {
+    // Arrange
     let folder = common::empty_folder("script_follow");
     let scripts = [
         (MAIN, sample()),
@@ -269,8 +272,11 @@ fn includes_and_imports_are_followed_from_the_first_scripts() {
         write(&folder, name, &build(name, script).bytes);
     }
 
-    let read = read_scripts(&folder, &[MAIN, "maps/mp/invented_map.gsc"]).unwrap();
+    // Act
+    let result = read_scripts(&folder, &[MAIN, "maps/mp/invented_map.gsc"]);
 
+    // Assert
+    let read = result.unwrap();
     assert_eq!(read.script_count(), 4);
     assert_eq!(read.function_count(), 5);
     assert_eq!(read.missing().count(), 0);
@@ -280,10 +286,15 @@ fn includes_and_imports_are_followed_from_the_first_scripts() {
 
 #[test]
 fn each_missing_script_is_reported_by_its_name() {
+    // Arrange
     let folder = common::empty_folder("script_missing");
     write(&folder, MAIN, &build(MAIN, &sample()).bytes);
 
-    let read = read_scripts(&folder, &[MAIN, "maps/mp/invented_map.gsc"]).unwrap();
+    // Act
+    let result = read_scripts(&folder, &[MAIN, "maps/mp/invented_map.gsc"]);
+
+    // Assert
+    let read = result.unwrap();
 
     assert_eq!(read.script_count(), 1);
     assert_eq!(
@@ -298,27 +309,40 @@ fn each_missing_script_is_reported_by_its_name() {
 
 #[test]
 fn a_damaged_script_on_the_way_is_an_error_that_names_it() {
+    // Arrange
     let folder = common::empty_folder("script_damaged_on_the_way");
     write(&folder, MAIN, &build(MAIN, &sample()).bytes);
     write(&folder, "maps/mp/invented_include.gsc", b"not a script");
 
-    let error = read_scripts(&folder, &[MAIN]).unwrap_err();
+    // Act
+    let result = read_scripts(&folder, &[MAIN]);
 
+    // Assert
+    let error = result.unwrap_err();
     assert!(error.to_string().contains("invented_include.gsc"));
 }
 
 #[test]
 fn a_script_cut_anywhere_is_an_error() {
+    // Arrange
     let folder = common::empty_folder("script_cut");
     let bytes = build(MAIN, &sample()).bytes;
 
     for length in 0..bytes.len() {
-        assert_invalid(&folder, &bytes[..length], &format!("cut after {length}"));
+        // Arrange
+        write(&folder, MAIN, &bytes[..length]);
+
+        // Act
+        let result = read_script(&folder, MAIN);
+
+        // Assert
+        assert_invalid(&folder, result, &format!("cut after {length}"));
     }
 }
 
 #[test]
 fn a_script_that_breaks_the_format_is_an_error() {
+    // Arrange
     let folder = common::empty_folder("script_broken");
     let built = build(MAIN, &sample());
     let end = built.bytes.len();
@@ -362,12 +386,20 @@ fn a_script_that_breaks_the_format_is_an_error() {
     ];
 
     for (case, bytes) in cases {
-        assert_invalid(&folder, &bytes, case);
+        // Arrange
+        write(&folder, MAIN, &bytes);
+
+        // Act
+        let result = read_script(&folder, MAIN);
+
+        // Assert
+        assert_invalid(&folder, result, case);
     }
 }
 
 #[test]
 fn a_script_that_names_a_file_outside_the_folder_is_an_error() {
+    // Arrange
     let folder = common::empty_folder("script_leaves_folder");
 
     for include in [
@@ -379,18 +411,26 @@ fn a_script_that_names_a_file_outside_the_folder_is_an_error() {
         "maps/invented.gsc",
         "",
     ] {
+        // Arrange
         let includes: &'static [&'static str] = Box::leak(Box::new([include]));
         let script = Invented {
             includes,
             ..Invented::default()
         };
 
-        assert_invalid(&folder, &build(MAIN, &script).bytes, include);
+        write(&folder, MAIN, &build(MAIN, &script).bytes);
+
+        // Act
+        let result = read_script(&folder, MAIN);
+
+        // Assert
+        assert_invalid(&folder, result, include);
     }
 }
 
 #[test]
 fn an_asked_name_that_could_leave_the_folder_is_refused() {
+    // Arrange
     let folder = common::empty_folder("script_asked_name");
     write(&folder, MAIN, &build(MAIN, &sample()).bytes);
 
@@ -402,8 +442,11 @@ fn an_asked_name_that_could_leave_the_folder_is_refused() {
         "maps/mp/../mp/invented_main.gsc",
         "maps/mp/invented_main",
     ] {
-        let error = read_scripts(&folder, &[name]).expect_err(name);
+        // Act
+        let result = read_scripts(&folder, &[name]);
 
+        // Assert
+        let error = result.expect_err(name);
         assert!(
             matches!(&error, Error::ScriptName { name: refused } if refused == name),
             "{name:?}: {error:?}"
@@ -413,6 +456,7 @@ fn an_asked_name_that_could_leave_the_folder_is_refused() {
 
 #[test]
 fn an_error_never_shows_the_content_of_a_script() {
+    // Arrange
     let folder = common::empty_folder("script_no_content_in_errors");
     let script = Invented {
         includes: &["MARKER"],
@@ -421,32 +465,51 @@ fn an_error_never_shows_the_content_of_a_script() {
     };
     write(&folder, MAIN, &build(MAIN, &script).bytes);
 
-    let error = read_script(&folder, MAIN).unwrap_err();
+    // Act
+    let result = read_script(&folder, MAIN);
 
+    // Assert
+    let error = result.unwrap_err();
     let shown = format!("{error} {error:?}");
     assert!(!shown.contains("MARKER"), "{shown}");
 }
 
 #[test]
-fn damaged_scripts_never_crash_the_reader() {
-    let folder = common::empty_folder("script_damaged_data");
-    let bytes = build(MAIN, &sample()).bytes;
+fn noise_in_place_of_a_script_never_crashes_the_reader() {
+    // Arrange
+    let folder = common::empty_folder("script_noise");
     let mut random = common::Random::new();
 
     for _ in 0..2000 {
+        // Arrange
         let noise: Vec<u8> = (0..random.below(200))
             .map(|_| random.below(256) as u8)
             .collect();
         write(&folder, MAIN, &noise);
-        let _ = read_scripts(&folder, &[MAIN]);
 
-        // A few wrong bytes in a good script reach further than plain noise.
+        // Act
+        let _ = read_scripts(&folder, &[MAIN]);
+    }
+}
+
+/// A few wrong bytes in a good script reach further than plain noise.
+#[test]
+fn a_good_script_with_wrong_bytes_never_crashes_the_reader() {
+    // Arrange
+    let folder = common::empty_folder("script_wrong_bytes");
+    let bytes = build(MAIN, &sample()).bytes;
+    let mut random = common::Random::new();
+
+    for _ in 0..2000 {
+        // Arrange
         let mut damaged = bytes.clone();
         for _ in 0..=random.below(4) {
             let position = random.below(damaged.len());
             damaged[position] = random.below(256) as u8;
         }
         write(&folder, MAIN, &damaged);
+
+        // Act
         let _ = read_scripts(&folder, &[MAIN]);
     }
 }
