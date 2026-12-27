@@ -35,26 +35,64 @@ mod tests {
     use crate::clock::TestClock;
 
     #[test]
-    fn a_client_is_lost_after_30_seconds_of_silence() {
+    fn a_client_is_kept_just_under_30_seconds_of_silence() {
+        // Arrange
         let clock = TestClock::new();
         let client = LastHeard::new(&clock);
-
         clock.advance(Duration::from_millis(29_999));
-        assert!(!client.is_lost(&clock));
+
+        // Act
+        let lost = client.is_lost(&clock);
+
+        // Assert
+        assert!(!lost);
+    }
+
+    #[test]
+    fn a_client_is_lost_after_30_seconds_of_silence() {
+        // Arrange
+        let clock = TestClock::new();
+        let client = LastHeard::new(&clock);
+        clock.advance(Duration::from_millis(29_999));
         clock.advance(Duration::from_millis(1));
-        assert!(client.is_lost(&clock));
+
+        // Act
+        let lost = client.is_lost(&clock);
+
+        // Assert
+        assert!(lost);
     }
 
     #[test]
     fn a_message_restarts_the_count() {
+        // Arrange
         let clock = TestClock::new();
         let mut client = LastHeard::new(&clock);
-
         clock.advance(Duration::from_secs(20));
         client.heard(&clock);
         clock.advance(Duration::from_secs(20));
-        assert!(!client.is_lost(&clock));
+
+        // Act
+        let lost = client.is_lost(&clock);
+
+        // Assert
+        assert!(!lost);
+    }
+
+    #[test]
+    fn a_client_is_lost_30_seconds_after_its_last_message() {
+        // Arrange
+        let clock = TestClock::new();
+        let mut client = LastHeard::new(&clock);
+        clock.advance(Duration::from_secs(20));
+        client.heard(&clock);
+        clock.advance(Duration::from_secs(20));
         clock.advance(Duration::from_secs(10));
-        assert!(client.is_lost(&clock));
+
+        // Act
+        let lost = client.is_lost(&clock);
+
+        // Assert
+        assert!(lost);
     }
 }
