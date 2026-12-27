@@ -39,7 +39,7 @@ A group of friends plays a whole evening on Palaestra without a problem, and a s
 | CAP-5 | Match rules: Player classes, killcam, blocked killstreaks | E03 | OKR-1, OKR-2 |
 | CAP-6 | Cheat protection: Checks on client commands, rate of fire and ammunition; fixes for known exploits | E04 | OKR-1, OKR-2 |
 | CAP-7 | Settings management: Match settings and server settings changed from the web interface | E05 | OKR-3 |
-| CAP-8 | Server administration: Restart and kick from the web interface | E05 | OKR-1 |
+| CAP-8 | Server administration: The live match, restart and kick from the web interface | E05 | OKR-1 |
 | CAP-9 | Accounts: Administrator created at first visit; one account per person | E06 | OKR-5 |
 | CAP-10 | Change history: Who changed what, and when | E06 | — |
 | CAP-11 | Hosting: Docker images, game files mounted, installation documentation | E07 | OKR-5 |
