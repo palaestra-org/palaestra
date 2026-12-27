@@ -168,16 +168,18 @@ fn write(folder: &Path, name: &str, bytes: &[u8]) {
 }
 
 /// Reading the main script gave an error about its content that names it.
-fn assert_invalid(folder: &Path, result: Result<Script, Error>, case: &str) {
+/// Returns the problem that the error states.
+fn assert_invalid(folder: &Path, result: Result<Script, Error>, case: &str) -> &'static str {
     let error = result.expect_err(case);
-    assert!(
-        matches!(
-            &error,
-            Error::Invalid { file, line: None, .. } if *file == script_file(folder, MAIN)
-        ),
-        "{case}: {error:?}"
-    );
     assert!(error.to_string().contains("invented_main.gsc"), "{case}");
+    match error {
+        Error::Invalid {
+            file,
+            line: None,
+            problem,
+        } if file == script_file(folder, MAIN) => problem,
+        error => panic!("{case}: {error:?}"),
+    }
 }
 
 #[test]
@@ -419,39 +421,80 @@ fn a_script_that_breaks_the_format_is_an_error() {
     };
     // The offset of the text of the first include.
     let include_name = built.include_table;
+    let function_name = usize::from(u16::from_le_bytes([
+        built.bytes[built.function_table + 8],
+        built.bytes[built.function_table + 9],
+    ]));
 
+    let version = "not a compiled script of the expected version";
+    let size = "size differs from the one in the header";
+    let past_end = "offset or count past the end of the file";
+    let outside_code = "offset outside the code";
     let cases = [
-        ("other magic", broken(&|b| b[7] = 7)),
-        ("bytes after the end", broken(&|b| b.push(0))),
-        ("include table outside", broken(&|b| put_u32(b, 12, end))),
-        ("text table outside", broken(&|b| put_u32(b, 24, end))),
-        ("function table outside", broken(&|b| put_u32(b, 28, end))),
-        ("import table outside", broken(&|b| put_u32(b, 32, end))),
-        ("code outside", broken(&|b| put_u32(b, 44, end))),
-        ("too many functions", broken(&|b| put_u16(b, 52, 1000))),
-        ("name outside", broken(&|b| put_u32(b, include_name, end))),
+        ("other magic", broken(&|b| b[7] = 7), version),
+        ("bytes after the end", broken(&|b| b.push(0)), size),
+        ("first size", broken(&|b| put_u32(b, 36, end + 1)), size),
+        ("second size", broken(&|b| put_u32(b, 40, end + 1)), size),
+        (
+            "include table outside",
+            broken(&|b| put_u32(b, 12, end)),
+            past_end,
+        ),
+        (
+            "text table outside",
+            broken(&|b| put_u32(b, 24, end)),
+            past_end,
+        ),
+        (
+            "function table outside",
+            broken(&|b| put_u32(b, 28, end)),
+            past_end,
+        ),
+        (
+            "import table outside",
+            broken(&|b| put_u32(b, 32, end)),
+            past_end,
+        ),
+        ("code outside", broken(&|b| put_u32(b, 44, end)), past_end),
+        ("too many texts", broken(&|b| put_u16(b, 50, 3)), past_end),
+        (
+            "name outside",
+            broken(&|b| put_u32(b, include_name, end + 1)),
+            past_end,
+        ),
         (
             "name without end",
             broken(&|b| {
-                b[end - 1] = b'a';
-                put_u32(b, include_name, end - 1);
+                b.push(b'a');
+                put_u32(b, 36, end + 1);
+                put_u32(b, 40, end + 1);
+                put_u32(b, include_name, end);
             }),
+            "text without an end",
+        ),
+        (
+            "name that is not utf-8",
+            broken(&|b| b[function_name] = 0xff),
+            "name that is not text",
         ),
         (
             "function outside the code",
             broken(&|b| put_u32(b, built.function_table + 4, 0)),
+            outside_code,
         ),
         (
             "import used outside the code",
             broken(&|b| put_u32(b, built.import_table + 8, end)),
+            outside_code,
         ),
         (
             "text used outside the code",
             broken(&|b| put_u32(b, built.text_table + 4, 0)),
+            outside_code,
         ),
     ];
 
-    for (case, bytes) in cases {
+    for (case, bytes, expected) in cases {
         // Arrange
         write(&folder, MAIN, &bytes);
 
@@ -459,7 +502,7 @@ fn a_script_that_breaks_the_format_is_an_error() {
         let result = read_script(&folder, MAIN);
 
         // Assert
-        assert_invalid(&folder, result, case);
+        assert_eq!(assert_invalid(&folder, result, case), expected, "{case}");
     }
 }
 
