@@ -28,7 +28,7 @@ sources:
 
 This document is for the maintainers, contributors and coding agents who build Palaestra V1. It builds on the [V1 product brief](../../brief-palaestra-v1/brief-palaestra-v1.md), which holds the full problem statement and the rate measurements.
 
-**Problem.** A private T6 server on Linux today runs the original Windows server under Wine. That setup is heavy to configure. The original engine is also locked at 20 updates per second, so the client displays the world about 59 ms late on a local network and 81 ms late over the Internet (brief measurements, one player, frozen world). Players feel this delay most in sniper matches, where each duel depends on timing. House rules such as "no killstreaks" rest on trust.
+**Problem.** A private T6 server on Linux today runs the original Windows server under Wine. That setup is heavy to configure. The original server also sends only 20 updates per second, so the client displays the world about 59 ms late on a local network and 81 ms late over the Internet (brief measurements, one player, frozen world). Players feel this delay most in sniper matches, where each duel depends on timing. House rules such as "no killstreaks" rest on trust.
 
 **What V1 is.** A dedicated server written in Rust that Plutonium clients join, runs a private Ballista free-for-all on Nuketown at 60 updates per second by default, and is configured from a web interface. It ships as Docker images. The host supplies the game files from their own installation.
 
@@ -46,9 +46,9 @@ The maintainer grades V1 alone. Each key result has three bands: **Passable** is
 
 | ID | Measure | Today | Passable | Good | Excellent | How it is measured | Epics |
 |---|---|---|---|---|---|---|---|
-| **OKR-1 — Clean matches** | Consecutive full matches with no crash, no unexpected disconnect, no bug that interrupts play, and no server-caused freeze or state change without a cause that anyone noticed | — | 10 | 30 | 100 | Server logs, plus the maintainer's verdict after each match | E01, E02, E03, E04 |
-| **OKR-2 — Game feel** | Players' verdict on movement, shooting and hits; server position corrections during normal play | — | No difference reported; under 1 correction per player per hour | No difference reported; 0 corrections | — | Maintainer's verdict; correction counter in the server logs | E01, E02, E04 |
-| **OKR-3 — Rate held** | Share of network frames sent on time at the configured rate, all players connected; server-caused gaps between two updates to one player | 20 per second, fixed (original server) | 99 % at 60 per second, 0 gaps in the load test | 99.9 % at 60 per second, 0 gaps in the load test | 99.9 % at 125 per second with 18 players, 0 gaps in the load test | Server metric over each match; load test | E01, E02, E03 |
+| **OKR-1 — Clean matches** | Consecutive full matches with no crash, no unexpected disconnect, no bug that interrupts play, and no server-caused freeze or state change without a cause that anyone noticed | — | 10 | 30 | 100 | Server logs, plus the maintainer's verdict after each match | E01, E02, E03, E04, E05 |
+| **OKR-2 — Game feel** | Players' verdict on movement, shooting and hits; server position corrections during normal play | — | No difference reported; under 1 correction per player per hour | No difference reported; 0 corrections | — | Maintainer's verdict; correction counter in the server logs | E01, E02, E03, E04 |
+| **OKR-3 — Rate held** | Share of network frames sent on time at the configured rate, all players connected; server-caused gaps between two updates to one player | 20 per second, fixed (original server) | 99 % at 60 per second, 0 gaps in the load test | 99.9 % at 60 per second, 0 gaps in the load test | 99.9 % at 125 per second with 18 players, 0 gaps in the load test | Server metric over each match; load test | E01, E02, E03, E05 |
 | **OKR-4 — Display delay** | Median client display delay over the Internet | 81 ms | 60 ms or less | 48 ms or less | 39 ms or less | Same tool as the brief's rate tests | E01 |
 
 **How OKR-1 and OKR-3 are graded.** During a match, the server causes no freeze and no incoherence. Causes outside the server do not count: a player's own connection, a failure of the host's machine, a power cut.
@@ -65,7 +65,7 @@ The maintainer grades V1 alone. Each key result has three bands: **Passable** is
 
 | ID | Measure | Today | Passable | Good | Excellent | How it is measured | Epics |
 |---|---|---|---|---|---|---|---|
-| **OKR-5 — Install from docs** | A working server installed from the documentation alone | — | Succeeds, with at most 1 step not in the documentation | Succeeds with no step outside the documentation, in 30 min or less | 15 min or less | On a clean machine, an AI agent with no project context follows only the documentation, literally, and logs every step it does not cover. The documentation targets a reader who knows neither the domain nor the project and has no AI agent to install for them | E07 |
+| **OKR-5 — Install from docs** | A working server installed from the documentation alone | — | Succeeds, with at most 1 step not in the documentation | Succeeds with no step outside the documentation, in 30 min or less | 15 min or less | On a clean machine, an AI agent with no project context follows only the documentation, literally, and logs every step it does not cover. The documentation targets a reader who knows neither the domain nor the project and has no AI agent to install for them | E06, E07 |
 
 **Counter-metrics.**
 
@@ -76,7 +76,7 @@ The maintainer grades V1 alone. Each key result has three bands: **Passable** is
 
 **In V1** — as listed in the brief's [Scope](../../brief-palaestra-v1/brief-palaestra-v1.md#in-v1): Nuketown free-for-all from join to final score and next match; Ballista only; player classes with perks and equipment including the tomahawk; killcam (can be turned off); killstreaks blocked by the server; server-checked movement and server-computed hits, including wall penetration; cheat protection on movement, rate of fire, ammunition and client commands, with fixes for known exploits; update rate 60 per second by default, set by the host; custom-game match settings; administration (name, password, up to 18 slots, restart, kick); accounts with one administrator and one account per person; a change history; private server joined by address; Docker images and hosting documentation. The web interface is in English.
 
-**Later** — player progression (XP, rank, unlocks) written to the Plutonium profile, which needs an explicit maintainer decision on stats commands (see INV-5); killstreaks and their setting; automatic per-player rate; account permissions; bans, incident log, cheat detection; other weapons, maps, modes and map rotation; bots; statistics; public listing; web interface in other languages.
+**Later** — player progression (XP, rank, unlocks) written to the Plutonium profile, which needs Plutonium's written agreement and an explicit maintainer decision on stats commands (see INV-5); killstreaks and their setting; automatic per-player rate; account permissions; bans, incident log, cheat detection; other weapons, maps, modes and map rotation; bots; statistics; public listing; web interface in other languages.
 
 **Never** — Palaestra never ships game assets (see INV-2).
 
@@ -115,7 +115,7 @@ flowchart LR
 
 The game server owns Match settings and Server settings, so it starts and runs without the management API. The management API reads and changes them through the server-API contract.
 
-V1 has no seam with Plutonium's services: a private server needs no Plutonium server key. Observed once: a client joined a server that Plutonium did not recognize. The key matters only for public listing, which is out of V1.
+V1 has no seam with Plutonium's services: a private server needs no Plutonium server key. The key matters only for public listing, which is out of V1.
 
 | Seam | What crosses | Owner of the other side |
 |---|---|---|
@@ -189,7 +189,7 @@ flowchart LR
 - Owns CAP-3.
 - Delivers: the Ballista fires, the server computes hits including wall penetration, players die and respawn.
 - Done when: two players exchange shots and every kill matches what the original game would give.
-- Moves OKR-1, OKR-2.
+- Moves OKR-1, OKR-2, OKR-3.
 - Needs: E01.
 
 ### E03: Complete free-for-all match
@@ -197,7 +197,7 @@ flowchart LR
 - Owns CAP-4, CAP-5.
 - Delivers: start threshold, time and score limits, player classes (perks, equipment, tomahawk), killcam, blocked killstreaks, final score and next match. Closes the alpha.
 - Done when: a group plays a full match from join to final score, and the next match starts.
-- Moves OKR-1, OKR-2.
+- Moves OKR-1, OKR-2, OKR-3.
 - Needs: E02.
 
 ### E04: Cheat hardening
@@ -245,7 +245,7 @@ Saved for this epic:
 | **OQ-1 — Rate rules** | Do Plutonium's rules allow a third-party server running above 20 updates per second? | Maintainer | Before any public release |
 | **OQ-2 — Update cost** | How large is an update in a live 18-player match, and what does it cost in bandwidth and server CPU? | E01, measured during the alpha | Before the 60 per second default is final |
 | **OQ-3 — Rate under real conditions** | How does the rate hold for real players at 50 to 150 ms of ping, with packet loss? | E01, measured during the alpha | Before automatic per-player rate is planned |
-| **OQ-4 — Player progression** | Should matches write XP, rank and unlocks to the Plutonium profile, and through which stats commands? | Maintainer | Before a version after V1 plans progression |
+| **OQ-4 — Player progression** | Should matches write XP, rank and unlocks to the Plutonium profile, and through which stats commands? Only with Plutonium's written agreement. | Maintainer | Before a version after V1 plans progression |
 | **OQ-5 — Display delay bands** | Do the OKR-4 bands, taken from one player in a frozen world, still hold with field data from real matches? Revise them if they cannot. | Maintainer | After the alpha |
 
 **Working agreement for story slicing.** The Product Owner (Sofia), the developer (Amelia) and the architect (Winston) slice each epic into stories together, so that the stories and the build do not drift apart.

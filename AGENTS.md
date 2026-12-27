@@ -6,20 +6,20 @@ imports this file; keep a single source of truth here.
 ## Orientation
 
 Palaestra is an open-source dedicated server for T6 (Black Ops 2) that
-Plutonium clients can join. It is a ground-up rewrite in Rust: no Wine, no
-original server executable. It ships as Docker images. The project is at a
-very early stage.
+Plutonium clients can join. It is an independent server written in Rust: no
+Wine, no original server executable. It ships as Docker images. The project is
+at a very early stage.
 
 This is a monorepo:
 
 | Directory    | Content                                                        |
 |--------------|----------------------------------------------------------------|
 | `server/`    | Rust workspace: dedicated server, GSC virtual machine, fastfile reader |
-| `api/`       | management API (not Rust; TypeScript expected)                 |
-| `webapp/`    | web interface                                                  |
-| `contracts/` | server ↔ API contract (protobuf or OpenAPI)                    |
+| `api/`       | management API (TypeScript, NestJS)                            |
+| `webapp/`    | web interface (TypeScript, React)                              |
+| `contracts/` | gRPC contract (server ↔ API), zod contract (API ↔ web interface) |
 | `docs/`      | specs, architecture, BMad planning artifacts and stories       |
-| `docker/`    | images and Compose files (server, API, stats database)         |
+| `docker/`    | images and Compose files (server, API, PostgreSQL, Caddy)      |
 
 Most directories do not exist yet. Create them only when the task needs them.
 
@@ -44,6 +44,38 @@ Most directories do not exist yet. Create them only when the task needs them.
   which is gitignored. Never commit a `*.user.toml` file.
 - BMad writes planning output to `docs/` and test artifacts to
   `docs/test-artifacts/`.
+
+## Specs and code
+
+- **Merged code and its tests are the reference** for what the software does:
+  values, formats, behaviour. When a document disagrees, the document is out
+  of date.
+- **Invariants (INV) and architecture decisions (AD) are rules, not
+  descriptions.** Code that breaks one is a bug. To change a rule, change it in
+  the same pull request, with a maintainer's agreement.
+- **A change to existing code needs no ticket and no spec.** Write the code, its
+  tests and a clear pull request description. With BMad, call `bmad-build`
+  directly with the request.
+- **Write tickets first only** for a new epic, or for a change to an invariant,
+  an architecture decision or the scope.
+- **From E02 on, a story is one entry in `tickets.toml`:** title, what it
+  brings, how to check it, and the fields the tools need. Write a separate story
+  file only when the story is high risk. E01 keeps its detailed files.
+- **Prepare an epic just before building it,** with what the previous one
+  taught. Do not write the stories of later epics in advance.
+- **The pull request is the record of a feature.** Do not go back through the
+  brief, PRD, epic and stories to describe it again.
+- **A delivered story or plan is an archive.** Do not update it when the code
+  changes.
+- **After V1, three documents stay up to date:** this file, the architecture
+  spine and `DESIGN.md`. The invariants then move from the PRD to the spine. The
+  brief, PRD, epics and stories become archives.
+- **Do not copy a rule from one document to another.** Link to it, except where
+  a ticket template needs the text.
+- **BMad is recommended for contributors, not required.** Suggest `bmad-build`
+  for anything beyond a small fix. Never block a pull request only because
+  it was built without BMad: the pull request template already asks for the
+  record of the change.
 
 ## Workflow
 
@@ -88,14 +120,18 @@ Most directories do not exist yet. Create them only when the task needs them.
 
 - The Plutonium client is frozen: network compatibility must be bit-exact.
   Field tables, encodings and checksums must match what the client expects.
-- Write idiomatic Rust. Do not mirror the original engine's structure: the
-  original code is a specification of formats and behaviour, not a model to
-  copy.
+- Write idiomatic Rust with our own structure. Work only from written interface
+  notes (formats, field sizes, message order) and from measurements made in the
+  game. Each fact names its source.
+- Never open, copy or translate original, decompiled or leaked code, or debug
+  symbols, while writing Palaestra code. If the notes lack something, stop and
+  ask the maintainer.
 - Game logic runs through a GSC interpreter that executes the original
   scripts; engine builtins are reimplemented in Rust.
-- Game scripts and clip maps belong to Activision. The server extracts them at
-  startup from the fastfiles of the player's own installation, mounted as a
-  volume. Never bundle or distribute them.
+- Game scripts and clip maps belong to Activision. The server reads them into
+  memory at startup from the host's own copy of the game, mounted as a volume.
+  Never bundle or distribute them.
+- The project does not decrypt game files. Do not write code that does.
 - Never send stats commands to the client without an explicit decision from
   the maintainers.
 
@@ -107,9 +143,11 @@ Most directories do not exist yet. Create them only when the task needs them.
   checksums.
 - The Plutonium server key. Keep it in an untracked `.env`, and never print it
   in logs, terminal output or messages.
-- Code from gsc-tool (GPL). It was used only as a reference for formats;
-  reimplement from the format, never from its code.
-- Anything from the private sibling folders `research/`, `poc/` or `tools/`.
+- Decompiled or leaked code, debug symbols, and code translated from them.
+- Decryption keys of game files.
+- Code from other projects, such as gsc-tool (GPL), unless its license allows
+  it here and a maintainer agrees.
+- Anything from private working folders outside this repository.
 
 ## Conduct
 

@@ -45,13 +45,6 @@ This spine holds the technical decisions that epics E01 to E07 of the [Palaestra
 
 Nouns come from the PRD's [Shared nouns and seams](../prd-palaestra-v1/prd-palaestra-v1.md#shared-nouns-and-seams). The repository holds no code yet, so there is no convention to ratify.
 
-**PRD changes this spine needs** (Product Manager):
-
-| PRD today | Needed change | Cause |
-|---|---|---|
-| The management API holds the match settings and the server settings | The game server holds both | AD-5 |
-| No language named for the web interface | The V1 web interface is in English | Maintainer decision |
-
 ## Coupling radar
 
 | Saved note (E05) | Effect on other epics |

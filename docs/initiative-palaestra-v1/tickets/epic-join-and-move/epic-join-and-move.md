@@ -221,7 +221,7 @@ Each story was challenged from the developer's view (size, testable criteria, ne
 - Decision (2026-12-22): stories 3 and 6 may both start the `engine` crate, 3 for contact tests and 6 for engine functions. They share no module.
 - Decision (2026-12-22): stories 7 and 9 both follow story 5. Story 7 works on spawning and interface elements, story 9 on movement.
 - Decision (2026-12-22): `after` lists true prerequisites only. Story 11 does not wait for story 9, because stances do not change the load.
-- Decision (2026-12-22): the inputs of the draft test strategy are part of the stories that need them, with no separate test story. Story 12 is the exception: it adds the pipeline, not tests. The strategy awaits the maintainer's approval; a change there comes back here.
+- Decision (2026-12-22): the inputs of the [test strategy](../../../test-artifacts/test-strategy-palaestra-v1.md) are part of the stories that need them, with no separate test story. Story 12 is the exception: it adds the pipeline, not tests.
 - Decision (2026-12-22): every story that changes what the server sends or accepts ends with a check by a person with the real Plutonium client: stories 1, 4, 5, 7, 8 and 9.
 - Decision (2026-12-23): every automated test runs after a plain `git clone`. None needs game files, captured traffic or recorded play, and the server never records anyone's play. What needs the real scripts, map or client is checked by playing, with the server's normal logs. Committed fixtures are synthetic.
 - Decision (2026-12-22): load is measured in story 1 (still world), story 5 (moving players) and story 11 (scripts and full setup). Only story 11 has a pass condition.

@@ -37,6 +37,11 @@ requests squash-merged into `main`, releases tagged from `main`. See
 [CONTRIBUTING.md](https://github.com/palaestra-org/.github/blob/main/CONTRIBUTING.md).
 **Never contribute game files**: the project contains no third-party game content.
 
+The maintainers plan with the BMad Method, which is why the repository holds its
+files. We recommend its quick flow (`bmad-build`) for anything beyond a small
+fix: it plans, builds, reviews and checks the change. It is not required. With or
+without it, fill in the pull request template: it is the record of your change.
+
 To report a security issue, see [SECURITY.md](https://github.com/palaestra-org/.github/blob/main/SECURITY.md).
 
 ## License
@@ -46,8 +51,8 @@ Palaestra is licensed under the [GNU Affero General Public License v3.0](LICENSE
 ## Disclaimer
 
 Palaestra is an independent community project. It is **not affiliated with,
-endorsed by, or sponsored by Activision Publishing, Inc.** or any of its
-subsidiaries or licensors. All trademarks and game names mentioned belong to their
-respective owners and are used here only to describe compatibility. Palaestra
-does not contain, distribute, or require any copyrighted game assets other than
-what players already own through their own copy of the game.
+endorsed by, or sponsored by Activision Publishing, Inc.**, any of its
+subsidiaries or licensors, or the Plutonium project. All trademarks and game names
+mentioned belong to their respective owners and are used here only to describe
+compatibility. Palaestra contains and distributes no game files. Hosts must supply
+them from their own lawfully acquired copy of the game.
