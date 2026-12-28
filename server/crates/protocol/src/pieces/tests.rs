@@ -18,7 +18,7 @@ const ANSWERED: &[u8] = &[
     0x3f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // pieces 0 to 5
 ];
 
-fn piece() -> Piece<'static> {
+pub(super) fn piece() -> Piece<'static> {
     Piece {
         sequence: 9,
         kind: PieceKind::OpeningState,
@@ -28,15 +28,8 @@ fn piece() -> Piece<'static> {
     }
 }
 
-fn message(length: usize) -> Vec<u8> {
+pub(super) fn message(length: usize) -> Vec<u8> {
     (0..length).map(|index| (index % 251) as u8).collect()
-}
-
-/// Joins the datagrams as a client does, and returns the bits of each
-/// answer.
-fn join(datagrams: &[Vec<u8>], reassembly: &mut Reassembly) -> Vec<u128> {
-    let add = |datagram: &Vec<u8>| reassembly.add(&Piece::read(datagram).unwrap()).unwrap();
-    datagrams.iter().map(add).collect()
 }
 
 #[test]
@@ -130,52 +123,6 @@ fn a_message_that_fills_its_pieces_has_no_rest() {
 }
 
 #[test]
-fn the_client_names_every_piece_received_so_far() {
-    // Arrange
-    let datagrams = cut(9, PieceKind::OpeningState, &message(6_260)).unwrap();
-    let mut reassembly = Reassembly::default();
-
-    // Act
-    let answers = join(&datagrams[..5], &mut reassembly);
-    let joined = reassembly.message();
-
-    // Assert
-    assert_eq!(answers, [0x01, 0x03, 0x07, 0x0f, 0x1f]);
-    assert_eq!(joined, None);
-}
-
-#[test]
-fn the_client_gets_the_message_back_with_the_last_piece() {
-    // Arrange
-    let sent = message(6_260);
-    let datagrams = cut(9, PieceKind::OpeningState, &sent).unwrap();
-    let mut reassembly = Reassembly::default();
-    join(&datagrams[..5], &mut reassembly);
-
-    // Act
-    let answers = join(&datagrams[5..], &mut reassembly);
-    let joined = reassembly.message();
-
-    // Assert
-    assert_eq!(answers, [0x3f]);
-    assert_eq!(joined, Some(sent));
-}
-
-#[test]
-fn the_largest_message_is_named_whole_by_its_last_answer() {
-    // Arrange
-    let largest = message(MAX_PIECES * PIECE_SIZE);
-    let datagrams = cut(9, PieceKind::OpeningState, &largest).unwrap();
-    let mut reassembly = Reassembly::default();
-
-    // Act
-    let answers = join(&datagrams, &mut reassembly);
-
-    // Assert
-    assert_eq!(answers.last(), Some(&u128::MAX));
-}
-
-#[test]
 fn a_message_beyond_what_an_answer_can_name_is_refused() {
     // Arrange
     let too_large = message(MAX_PIECES * PIECE_SIZE + 1);
@@ -265,58 +212,6 @@ fn a_piece_that_is_not_full_is_not_written_unless_it_is_the_last() {
 
     // Act
     let result = short.to_bytes();
-
-    // Assert
-    assert_eq!(result, Err(PacketError::Piece));
-}
-
-#[test]
-fn a_piece_that_is_not_full_is_not_joined_unless_it_is_the_last() {
-    // Arrange
-    // Piece 2 of 6 with 3 bytes would leave a hole in the message.
-    let short = Piece {
-        number: 2,
-        ..piece()
-    };
-    let mut reassembly = Reassembly::default();
-
-    // Act
-    let result = reassembly.add(&short);
-
-    // Assert
-    assert_eq!(result, Err(PacketError::Piece));
-}
-
-#[test]
-fn a_piece_of_another_message_is_not_mixed_in() {
-    // Arrange
-    let mut reassembly = Reassembly::default();
-    reassembly.add(&piece()).unwrap();
-    let other = Piece {
-        sequence: 10,
-        ..piece()
-    };
-
-    // Act
-    let result = reassembly.add(&other);
-
-    // Assert
-    assert_eq!(result, Err(PacketError::OtherMessage));
-}
-
-#[test]
-fn a_piece_that_counts_the_pieces_differently_is_refused() {
-    // Arrange
-    let mut reassembly = Reassembly::default();
-    reassembly.add(&piece()).unwrap();
-    let shorter = Piece {
-        number: 4,
-        last: 4,
-        ..piece()
-    };
-
-    // Act
-    let result = reassembly.add(&shorter);
 
     // Assert
     assert_eq!(result, Err(PacketError::Piece));
@@ -439,23 +334,5 @@ proptest! {
 
         // Assert
         prop_assert!(read.is_ok(), "{read:?}");
-    }
-
-    #[test]
-    fn pieces_join_in_any_order(length in 1..20_000_usize, rotation in 0..20_usize) {
-        // Arrange
-        let sent = message(length);
-        let mut datagrams = cut(9, PieceKind::Update, &sent).unwrap();
-        let count = datagrams.len();
-        datagrams.rotate_left(rotation % count);
-        datagrams.reverse();
-        let mut reassembly = Reassembly::default();
-
-        // Act
-        join(&datagrams, &mut reassembly);
-        let joined = reassembly.message();
-
-        // Assert
-        prop_assert_eq!(joined, Some(sent));
     }
 }

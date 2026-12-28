@@ -12,9 +12,6 @@
 //!
 //! [`ServerMessage::to_bytes`]: crate::packet::ServerMessage::to_bytes
 
-use std::fmt;
-
-use crate::numbered::{self, Pieces};
 use crate::packet::{Body, MAX_SEQUENCE, PacketError, header, take};
 
 /// The data of a full piece.
@@ -219,42 +216,9 @@ pub fn cut(sequence: u32, kind: PieceKind, message: &[u8]) -> Result<Vec<Vec<u8>
         .collect()
 }
 
-/// The pieces of one message that a client has received so far.
-#[derive(Default)]
-pub struct Reassembly {
-    sequence: u32,
-    pieces: Pieces,
-}
+mod reassembly;
 
-impl fmt::Debug for Reassembly {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Reassembly(message {})", self.sequence)
-    }
-}
-
-impl Reassembly {
-    /// Takes a piece, and returns the bits to answer it with.
-    pub fn add(&mut self, piece: &Piece<'_>) -> Result<u128, PacketError> {
-        let Fields { number, last, .. } = piece.fields().checked()?;
-        let count = usize::from(last) + 1;
-        if self.pieces.is_empty() {
-            self.sequence = piece.sequence;
-        }
-        if piece.sequence != self.sequence {
-            return Err(PacketError::OtherMessage);
-        }
-        if !numbered::agrees(&self.pieces, count) {
-            return Err(PacketError::Piece);
-        }
-        numbered::keep(&mut self.pieces, number, count, piece.data.0);
-        Ok(numbered::mask(&self.pieces, Option::is_some))
-    }
-
-    /// The message, once no piece is missing.
-    pub fn message(&self) -> Option<Vec<u8>> {
-        numbered::joined(&self.pieces)
-    }
-}
+pub use reassembly::Reassembly;
 
 #[cfg(test)]
 mod tests;
