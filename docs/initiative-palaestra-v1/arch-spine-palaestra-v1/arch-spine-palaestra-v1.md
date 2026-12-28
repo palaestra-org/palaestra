@@ -230,6 +230,9 @@ flowchart TD
 | Concern | Convention |
 |---|---|
 | Language | English for code, documents and the web interface |
+| File size | One subject per file, under 500 lines. Generated files and tables of data are exempt |
+| Rust unit tests | In a `tests` module at the end of the file that they test. When they take the file past 500 lines, the same module moves to its own file, such as `connection/tests.rs` |
+| Repeated code | Look for an existing helper before writing one. Code that two modules need is written once. Tests may repeat themselves when that keeps them easy to read |
 | Interface text | Every text goes through the translation library, with one English file in V1 |
 | Colours | Components use theme variables only, never a fixed colour. V1 has a light and a dark theme |
 | API data in the web interface | TanStack Query holds it; components never fetch in `useEffect` |

@@ -106,7 +106,10 @@ Most directories do not exist yet. Create them only when the task needs them.
   scope out when a change spans several areas.
 - Subject: lowercase, no trailing period, at most 72 characters.
 - Always write a detailed body: what changed and why, wrapped at 72 columns.
-  Add `Refs:` or `BREAKING CHANGE:` footers when relevant.
+  Add a `BREAKING CHANGE:` footer when relevant.
+- Say things in plain words. No ticket, requirement or rule number in code
+  comments, tests, commit messages or pull requests: a reader cannot look them
+  up. Link to the document when it helps.
 - PR titles and descriptions follow the same rules, since they become the
   squashed commit.
 - Label every pull request when opening it (`gh pr create --label ...`): one
@@ -123,10 +126,13 @@ Most directories do not exist yet. Create them only when the task needs them.
   Field tables, encodings and checksums must match what the client expects.
 - Write idiomatic Rust with our own structure. Work only from written interface
   notes (formats, field sizes, message order) and from measurements made in the
-  game. Each fact names its source.
+  game.
 - Never open, copy or translate original, decompiled or leaked code, or debug
   symbols, while writing Palaestra code. If the notes lack something, stop and
   ask the maintainer.
+- Follow the
+  [consistency conventions](docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md#consistency-conventions)
+  of the architecture spine: file size, repeated code, logs, dependencies.
 - Game logic runs through a GSC interpreter that executes the original
   scripts; engine builtins are reimplemented in Rust.
 - Game scripts and clip maps belong to Activision. The converter prepares them
@@ -138,6 +144,30 @@ Most directories do not exist yet. Create them only when the task needs them.
   E07 adds it; no earlier task does.
 - Never send stats commands to the client without an explicit decision from
   the maintainers.
+
+## Testing
+
+- **Tests prove that the feature does what was asked.** Start from what was
+  wanted, not from the code. A green pipeline is not the goal.
+- **Test the edges, not only the normal case:** nothing, one, the exact limit and
+  one past it, too long, cut short, repeated, out of order, refused. Before you
+  finish, break the code on purpose: a test must fail.
+- **Test first.** Write the unit test, see it fail for the expected reason, then
+  write the smallest code that passes, and clean up. A bug fix starts with a
+  test that shows the bug.
+- **Unit tests** cover our own logic, one part at a time, without network or
+  database.
+- **Integration tests** cover several parts together, in the same pull request
+  as the code. They never depend on outside infrastructure: no shared server, no
+  remote service, no account. A test that needs a database starts its own, for
+  example with Testcontainers, and removes it at the end.
+- Mark the parts of each test with `// Arrange`, `// Act` and `// Assert`.
+- One behaviour per test, and its name says which one. If no mistake of ours
+  could make a test fail, do not write it.
+- Work out expected values by hand. Never copy them from what the code returned,
+  and never change one to turn a test green without saying why.
+- Use invented data only. Every test runs after a `git clone`, without game
+  files.
 
 ## Never commit or publish
 
@@ -157,8 +187,10 @@ Most directories do not exist yet. Create them only when the task needs them.
 
 - Do not bypass, weaken or probe Plutonium's anti-cheat.
 - Check Plutonium's rules before listing a server publicly.
-- Separate what was observed from what is assumed, in code comments, docs and
-  reports.
+- In code comments and docs, say what the code or the format does. Start a
+  guess with "Assumption:", and say when something is not known.
+- When you report to the maintainer, say what you checked and what you only
+  assume.
 - Remove containers, images and test files once they are no longer needed.
 
 ## Out of scope unless explicitly asked
