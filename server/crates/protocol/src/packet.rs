@@ -84,6 +84,13 @@ pub enum PacketError {
     Compression(u8),
     /// A sequence number above [`MAX_SEQUENCE`].
     Sequence,
+    /// The fields of a piece contradict each other, its data or the pieces
+    /// received before.
+    Piece,
+    /// A message that would take more pieces than an answer can name.
+    TooLarge,
+    /// A piece of another message than the one being joined.
+    OtherMessage,
 }
 
 impl fmt::Display for PacketError {
@@ -93,6 +100,9 @@ impl fmt::Display for PacketError {
             Self::Flags(flags) => write!(f, "unexpected packet flags {flags:x}"),
             Self::Compression(byte) => write!(f, "unknown compression byte {byte:02x}"),
             Self::Sequence => f.write_str("sequence number out of range"),
+            Self::Piece => f.write_str("inconsistent piece"),
+            Self::TooLarge => f.write_str("message too large to cut into pieces"),
+            Self::OtherMessage => f.write_str("piece of another message"),
         }
     }
 }
@@ -166,7 +176,7 @@ impl<'a> ClientPacket<'a> {
 const WHOLE_MESSAGE: u8 = 0;
 
 /// The four bytes that start a packet.
-fn header(flags: u8, sequence: u32) -> Result<[u8; 4], PacketError> {
+pub(crate) fn header(flags: u8, sequence: u32) -> Result<[u8; 4], PacketError> {
     if sequence > MAX_SEQUENCE {
         return Err(PacketError::Sequence);
     }
@@ -183,7 +193,7 @@ fn read_whole_message_header(mut datagram: &[u8]) -> Result<(u32, &[u8]), Packet
 }
 
 /// Takes the next `N` bytes.
-fn take<const N: usize>(bytes: &mut &[u8]) -> Result<[u8; N], PacketError> {
+pub(crate) fn take<const N: usize>(bytes: &mut &[u8]) -> Result<[u8; N], PacketError> {
     let (field, rest) = bytes.split_first_chunk().ok_or(PacketError::Truncated)?;
     *bytes = rest;
     Ok(*field)
