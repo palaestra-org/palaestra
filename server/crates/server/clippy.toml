@@ -1,0 +1,7 @@
+# The game server reads time only from a `Clock`.
+disallowed-methods = [
+    { path = "std::time::Instant::now", reason = "read the time from a Clock" },
+    { path = "std::time::Instant::elapsed", reason = "read the time from a Clock" },
+    { path = "std::time::SystemTime::now", reason = "read the time from a Clock" },
+    { path = "std::time::SystemTime::elapsed", reason = "read the time from a Clock" },
+]

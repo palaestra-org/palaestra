@@ -6,8 +6,19 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    labels: ["dependencies", "dependabot", "area: infra"]
     commit-message:
       prefix: chore(deps)
     groups:
       github-actions:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /server
+    schedule:
+      interval: weekly
+    labels: ["dependencies", "dependabot", "area: server"]
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      cargo:
         patterns: ["*"]
