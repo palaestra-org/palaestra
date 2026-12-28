@@ -21,8 +21,9 @@ decision written here is a bug.
 
 ## Rules
 
-- **Exact compatibility.** The server sends only messages that the unmodified
-  Plutonium client accepts, bit for bit.
+- **Exact compatibility.** Players join with the Plutonium client they already
+  have and install nothing else. The server adapts to the client: it sends only
+  messages that the client accepts, bit for bit.
 - **No game content.** Palaestra never bundles or distributes game scripts,
   fastfiles, maps or any other game asset, original or converted.
 - **The server decides.** When a client reports a position, a hit or a game
@@ -187,15 +188,21 @@ container resets an administrator's password.
 
 ## Hosting
 
-- **One Compose file** starts the converter once, then the game server, the
-  management API, PostgreSQL and Caddy. Only the game port and the web ports are
-  public.
-- **Always HTTPS.** Caddy is the only public web entry and gets the best
-  certificate it can: for the host's domain, for its public address, or its own
-  on a local network, where the browser shows a warning.
-- **A host with their own proxy** keeps it. The API is then published on the
-  local machine only, and trusts forwarded headers from its proxy alone.
-- Game traffic never crosses the proxy.
+- **One command starts everything.** One Compose file runs the converter once,
+  then the game server, the management API, the database and Caddy. The host
+  installs and configures none of them separately.
+- **An IP address is enough.** Players join the game by address, and the host
+  opens the web interface the same way. A domain name is optional.
+- **The web interface always uses HTTPS,** so that a password never travels in
+  clear text. This is the only reason Caddy is there: it is a small web server,
+  started with the rest, that handles HTTPS on its own. With a domain, or
+  a public address when possible, the browser trusts it at once. Otherwise, such
+  as on a local network, the browser shows a warning to accept.
+- Only the game port and the web ports are open to the outside.
+- **A host who already has a proxy** can use it instead of Caddy. The API is then
+  published on the local machine only, and trusts forwarded headers from that
+  proxy alone.
+- Game traffic goes straight to the game server, never through Caddy or a proxy.
 - Production is the host's machine. There is no shared staging environment and
   no paid service.
 
