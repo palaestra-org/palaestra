@@ -171,9 +171,9 @@ mod tests {
         let no_piece = upload.add(0, 0, &[]);
         let too_many = upload.add(0, 65, &[]);
         let beyond = upload.add(3, 3, &[]);
-        let too_large = upload.add(0, 3, &[0; MAX_PIECE_SIZE + 1]);
+        let too_large = upload.add(0, 3, &[0; 1_225]);
         let joined = upload.joined();
-        let next = upload.add(0, 2, &[0; MAX_PIECE_SIZE]);
+        let next = upload.add(0, 2, &[0; 1_224]);
 
         // Assert
         assert_eq!(no_piece, Err(StatsError::PieceCount));
@@ -188,7 +188,7 @@ mod tests {
     fn a_piece_with_another_count_is_refused_and_changes_nothing() {
         // Arrange
         let mut upload = StatsUpload::default();
-        upload.add(0, 2, &[0; MAX_PIECE_SIZE]).unwrap();
+        upload.add(0, 2, &[0; 1_224]).unwrap();
 
         // Act
         let changed = upload.add(1, 3, &[]);
