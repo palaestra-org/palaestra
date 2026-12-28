@@ -6,6 +6,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    labels: ["dependencies", "dependabot", "area: infra"]
     commit-message:
       prefix: chore(deps)
     groups:
@@ -15,6 +16,7 @@ updates:
     directory: /server
     schedule:
       interval: weekly
+    labels: ["dependencies", "dependabot", "area: server"]
     commit-message:
       prefix: chore(deps)
     groups:
