@@ -207,8 +207,12 @@ container resets an administrator's password.
 - With a domain, or a public address when possible, the browser trusts our Caddy
   at once. Otherwise, such as on a local network, it shows a warning to accept.
 - The API trusts forwarded headers only from the proxy in front of it.
-- Only the game port and the web ports are open to the outside. Game traffic goes
-  straight to the game server, never through a proxy.
+- Only the game port and the web ports are open to the outside.
+- **Game traffic is not encrypted.** It goes straight to the game server, never
+  through a proxy, in the form that the client imposes. Palaestra cannot add
+  encryption, since the client could not read it. The game password travels in
+  this traffic, so it only keeps strangers out of a match: it opens nothing else,
+  and the hosting documentation tells hosts to use one that serves nowhere else.
 - Production is the host's machine. There is no shared staging environment and
   no paid service.
 
