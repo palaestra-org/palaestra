@@ -208,13 +208,24 @@ container resets an administrator's password.
   at once. Otherwise, such as on a local network, it shows a warning to accept.
 - The API trusts forwarded headers only from the proxy in front of it.
 - Only the game port and the web ports are open to the outside.
-- **Game traffic is not encrypted.** It goes straight to the game server, never
-  through a proxy, in the form that the client imposes. Palaestra cannot add
-  encryption, since the client could not read it. The game password travels in
-  this traffic, so it only keeps strangers out of a match: it opens nothing else,
-  and the hosting documentation tells hosts to use one that serves nowhere else.
 - Production is the host's machine. There is no shared staging environment and
   no paid service.
+
+### Known weakness: game traffic is not encrypted
+
+The client imposes the form of the traffic between a player and the game server.
+Palaestra cannot encrypt it, since the client could not read it. Someone placed
+between the two, such as on the same public Wi-Fi, can read it, game password
+included, and could try to change it.
+
+- **Recommendation:** unless everyone is on the same private network, play through
+  a VPN shared by the group, and join with the server's address on that VPN.
+  Nothing changes in Palaestra.
+- The game password only keeps strangers out of a match and opens nothing else.
+  Use one that serves nowhere else.
+- The hosting documentation says all of this to hosts.
+
+The web interface is not concerned: it uses HTTPS and has its own accounts.
 
 ## Tests and measurements
 
