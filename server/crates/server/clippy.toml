@@ -1,4 +1,4 @@
-# E01-REQ-52: the game server reads time only from a `Clock`.
+# The game server reads time only from a `Clock`.
 disallowed-methods = [
     { path = "std::time::Instant::now", reason = "read the time from a Clock" },
     { path = "std::time::Instant::elapsed", reason = "read the time from a Clock" },

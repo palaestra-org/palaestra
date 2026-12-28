@@ -1,11 +1,11 @@
-//! A client that sends nothing is lost (E01-REQ-07). This tells when; removing
-//! its player and freeing the slot come with the connection code.
+//! A client that sends nothing is lost. This tells when; removing its player and
+//! freeing the slot come with the connection code.
 
 use std::time::{Duration, Instant};
 
 use crate::clock::Clock;
 
-/// Silence after which a client is lost, as the ticket assumes.
+/// Silence after which a client is lost. Assumption: 30 seconds suits the game.
 const SILENCE_LIMIT: Duration = Duration::from_secs(30);
 
 /// When a client was last heard.

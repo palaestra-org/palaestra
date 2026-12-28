@@ -1,5 +1,5 @@
 //! When updates leave. Send times are computed from a fixed origin, never
-//! from the previous send (AD-8).
+//! from the previous send.
 
 use std::num::NonZeroU32;
 use std::time::{Duration, Instant};
@@ -55,7 +55,7 @@ mod tests {
 
     const RATE: NonZeroU32 = NonZeroU32::new(60).unwrap();
 
-    // E01-REQ-03: each send time is within 1 ms of origin + n / rate.
+    // Each send time is within 1 ms of origin + n / rate.
     #[test]
     fn send_times_do_not_drift_over_an_hour_of_late_wake_ups() {
         // Arrange
