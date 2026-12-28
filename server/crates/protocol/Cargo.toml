@@ -8,3 +8,4 @@ publish.workspace = true
 
 [dev-dependencies]
 fastrand = "2.5"
+proptest = { version = "1.12", default-features = false, features = ["std"] }
