@@ -1,5 +1,4 @@
-//! The game server reads time only from a [`Clock`], which a test replaces
-//! (E01-REQ-52).
+//! The game server reads time only from a [`Clock`], which a test replaces.
 
 use std::time::Instant;
 

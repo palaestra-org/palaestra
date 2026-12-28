@@ -1,5 +1,5 @@
 //! The field tables are chosen from the checksum that the client sends when
-//! it connects, not from its version (AD-11).
+//! it connects, not from its version.
 //!
 //! One set of tables is known. How the client shows a refusal to the player is
 //! not known yet, so this only decides and names the cause.
@@ -59,7 +59,6 @@ mod tests {
         assert_eq!(result, Ok(()));
     }
 
-    // E01-REQ-06
     #[test]
     fn a_checksum_one_bit_away_is_refused_with_the_cause() {
         // Act
