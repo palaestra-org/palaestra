@@ -3,7 +3,7 @@
 use std::fmt;
 
 use super::{Fields, Piece};
-use crate::numbered::{self, Pieces};
+use crate::numbered::Pieces;
 use crate::packet::PacketError;
 
 /// The pieces of one message that a client has received so far.
@@ -30,16 +30,16 @@ impl Reassembly {
         if piece.sequence != self.sequence {
             return Err(PacketError::OtherMessage);
         }
-        if !numbered::agrees(&self.pieces, count) {
+        if !self.pieces.agrees(count) {
             return Err(PacketError::Piece);
         }
-        numbered::keep(&mut self.pieces, number, count, piece.data.0);
-        Ok(numbered::mask(&self.pieces, Option::is_some))
+        self.pieces.keep(number, count, piece.data.0);
+        Ok(self.pieces.received())
     }
 
     /// The message, once no piece is missing.
     pub fn message(&self) -> Option<Vec<u8>> {
-        numbered::joined(&self.pieces)
+        self.pieces.joined()
     }
 }
 

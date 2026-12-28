@@ -8,7 +8,7 @@
 
 use std::fmt;
 
-use crate::numbered::{self, Pieces};
+use crate::numbered::Pieces;
 
 /// The size of a full piece.
 const MAX_PIECE_SIZE: usize = 1_224;
@@ -63,7 +63,7 @@ impl StatsUpload {
         if count == 0 || count > MAX_PIECES {
             return Err(StatsError::PieceCount);
         }
-        if !numbered::agrees(&self.pieces, usize::from(count)) {
+        if !self.pieces.agrees(usize::from(count)) {
             return Err(StatsError::CountChanged);
         }
         if number >= count {
@@ -73,14 +73,14 @@ impl StatsUpload {
             return Err(StatsError::TooLarge);
         }
 
-        numbered::keep(&mut self.pieces, number, usize::from(count), data);
+        self.pieces.keep(number, usize::from(count), data);
         // No more than `MAX_PIECES` bits can be set.
-        Ok(numbered::mask(&self.pieces, Option::is_none) as u64)
+        Ok(self.pieces.missing() as u64)
     }
 
     /// The pieces in order, once none is missing.
     pub fn joined(&self) -> Option<Vec<u8>> {
-        numbered::joined(&self.pieces)
+        self.pieces.joined()
     }
 }
 
