@@ -123,10 +123,14 @@ Most directories do not exist yet. Create them only when the task needs them.
   Field tables, encodings and checksums must match what the client expects.
 - Write idiomatic Rust with our own structure. Work only from written interface
   notes (formats, field sizes, message order) and from measurements made in the
-  game. Each fact names its source.
+  game.
 - Never open, copy or translate original, decompiled or leaked code, or debug
   symbols, while writing Palaestra code. If the notes lack something, stop and
   ask the maintainer.
+- Follow the
+  [consistency conventions](docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md#consistency-conventions)
+  of the architecture spine: file size, repeated code, logs, dependencies.
+- Mark the parts of each test with `// Arrange`, `// Act` and `// Assert`.
 - Game logic runs through a GSC interpreter that executes the original
   scripts; engine builtins are reimplemented in Rust.
 - Game scripts and clip maps belong to Activision. The converter prepares them
@@ -157,8 +161,10 @@ Most directories do not exist yet. Create them only when the task needs them.
 
 - Do not bypass, weaken or probe Plutonium's anti-cheat.
 - Check Plutonium's rules before listing a server publicly.
-- Separate what was observed from what is assumed, in code comments, docs and
-  reports.
+- In code comments and docs, say what the code or the format does. Start a
+  guess with "Assumption:", and say when something is not known.
+- When you report to the maintainer, say what you checked and what you only
+  assume.
 - Remove containers, images and test files once they are no longer needed.
 
 ## Out of scope unless explicitly asked
