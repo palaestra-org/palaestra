@@ -53,7 +53,8 @@ pub struct PieceAnswer {
     /// Sequence of the message, not of the client.
     pub sequence: u32,
     pub qport: u16,
-    /// The four fields of the piece answered.
+    /// Of the four fields of the piece answered. The full size, which is
+    /// constant, is not kept.
     pub number: u8,
     pub last: u8,
     pub size: u16,
@@ -592,6 +593,72 @@ mod tests {
         assert_eq!(result, Err(PacketError::Piece));
     }
 
+    #[test]
+    fn a_piece_with_other_flags_is_refused() {
+        // Act
+        // The flags of an answer.
+        let result = Piece::read(ANSWERED);
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Flags(0xa)));
+    }
+
+    #[test]
+    fn a_piece_cut_inside_its_fields_is_refused() {
+        // 4 bytes of header and 6 of fields.
+        for length in 0..10 {
+            // Act
+            let result = Piece::read(&PIECE[..length]);
+
+            // Assert
+            assert_eq!(result, Err(PacketError::Truncated), "{length}");
+        }
+    }
+
+    #[test]
+    fn a_piece_with_less_data_than_announced_is_refused() {
+        for length in 10..PIECE.len() {
+            // Act
+            let result = Piece::read(&PIECE[..length]);
+
+            // Assert
+            assert_eq!(result, Err(PacketError::Piece), "{length}");
+        }
+    }
+
+    #[test]
+    fn an_answer_with_other_flags_is_refused() {
+        // Act
+        // The flags of a piece.
+        let result = PieceAnswer::read(PIECE);
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Flags(0xc)));
+    }
+
+    #[test]
+    fn an_answer_with_a_byte_too_many_is_refused() {
+        // Arrange
+        let datagram = [ANSWERED, &[0]].concat();
+
+        // Act
+        let result = PieceAnswer::read(&datagram);
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Piece));
+    }
+
+    #[test]
+    fn an_answer_cut_short_is_refused() {
+        for length in 0..ANSWERED.len() {
+            // Act
+            let result = PieceAnswer::read(&ANSWERED[..length]);
+
+            // Assert
+            assert_eq!(result, Err(PacketError::Truncated), "{length}");
+        }
+    }
+
     proptest! {
         // E01-REQ-08
         #[test]
@@ -605,12 +672,19 @@ mod tests {
         #[test]
         fn a_full_piece_with_random_fields_never_panics(
             mut datagram in prop::collection::vec(any::<u8>(), 28..1_500),
+            is_last in any::<bool>(),
         ) {
             // Arrange
-            // Force the flags and the size of a full piece, so that the other
-            // fields are read with random values.
+            // Force the flags, the size of a full piece and a number within
+            // range, so that pieces are accepted too.
             let full_size = (PIECE_SIZE as u16).to_le_bytes();
             datagram[3] = 0xc0;
+            datagram[5] %= MAX_PIECES as u8;
+            datagram[4] = if is_last {
+                datagram[5]
+            } else {
+                datagram[4] % (datagram[5] + 1)
+            };
             datagram[6..8].copy_from_slice(&full_size);
             let size = (datagram.len() - 10) as u16;
             datagram[8..10].copy_from_slice(&size.to_le_bytes());
@@ -621,17 +695,24 @@ mod tests {
 
         // E01-REQ-08
         #[test]
-        fn an_answer_with_random_fields_never_panics(
+        fn an_answer_with_any_fields_in_range_is_read(
             mut datagram in prop::collection::vec(any::<u8>(), 28),
         ) {
             // Arrange
+            // The flags, a number within range and full sizes; the rest is
+            // random.
             let full_size = (PIECE_SIZE as u16).to_le_bytes();
             datagram[3] = 0xa0;
-            datagram[6..8].copy_from_slice(&full_size);
+            datagram[7] %= MAX_PIECES as u8;
+            datagram[6] %= datagram[7] + 1;
             datagram[8..10].copy_from_slice(&full_size);
+            datagram[10..12].copy_from_slice(&full_size);
 
             // Act
-            let _ = PieceAnswer::read(&datagram);
+            let read = PieceAnswer::read(&datagram);
+
+            // Assert
+            prop_assert!(read.is_ok(), "{read:?}");
         }
 
         #[test]
