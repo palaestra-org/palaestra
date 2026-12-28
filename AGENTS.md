@@ -158,7 +158,9 @@ Most directories do not exist yet. Create them only when the task needs them.
 - **Unit tests** cover our own logic, one part at a time, without network or
   database.
 - **Integration tests** cover several parts together, in the same pull request
-  as the code. They use a real database started by Testcontainers, not a mock.
+  as the code. They never depend on outside infrastructure: no shared server, no
+  remote service, no account. A test that needs a database starts its own, for
+  example with Testcontainers, and removes it at the end.
 - Mark the parts of each test with `// Arrange`, `// Act` and `// Assert`.
 - One behaviour per test, and its name says which one. If no mistake of ours
   could make a test fail, do not write it.
