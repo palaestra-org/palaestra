@@ -17,7 +17,8 @@ const PREFIX: [u8; 4] = [0xff; 4];
 /// room above the 25 pairs of a `connect` list.
 const MAX_PAIRS: usize = 64;
 
-/// Bytes about a person or an account. `Debug` never prints them.
+/// Bytes that are, or may be, about a person or an account. `Debug` never
+/// prints them.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Private<'a>(pub &'a [u8]);
 
@@ -38,9 +39,9 @@ pub struct KeyValues<'a>(pub Vec<(&'a [u8], &'a [u8])>);
 
 impl<'a> KeyValues<'a> {
     /// The value of the first pair named `key`.
-    pub fn get(&self, key: &str) -> Option<&'a [u8]> {
+    pub fn get(&self, key: &str) -> Option<Private<'a>> {
         let pair = self.0.iter().find(|(name, _)| *name == key.as_bytes());
-        pair.map(|&(_, value)| value)
+        pair.map(|&(_, value)| Private(value))
     }
 }
 
@@ -92,7 +93,7 @@ pub enum ServerMessage<'a> {
         unknown: [u32; 4],
     },
     /// `connectGTSRes`, whose content is not read yet.
-    ConnectGtsRes { unknown: &'a [u8] },
+    ConnectGtsRes { unknown: Private<'a> },
     /// `moddl_list_r`
     ModListRes,
     /// `challengeResponse`. The sign and width of the challenge are not
@@ -195,7 +196,9 @@ impl<'a> ServerMessage<'a> {
             b"connectRes" => {
                 read_connect_res(content).ok_or(ConnectionError::Malformed("connectRes"))
             }
-            b"connectGTSRes" => Ok(Self::ConnectGtsRes { unknown: content }),
+            CONNECT_GTS_RES => Ok(Self::ConnectGtsRes {
+                unknown: Private(content),
+            }),
             b"moddl_list_r" => exactly(MOD_LIST, Self::ModListRes, "moddl_list_r"),
             b"challengeResponse" => content
                 .strip_prefix(b" ")
@@ -225,7 +228,7 @@ impl<'a> ServerMessage<'a> {
                 "connectRes",
                 format!(" \"{map}\" \"{game_mode}\" {a} {b} {c} {d}").as_bytes(),
             ),
-            Self::ConnectGtsRes { unknown } => datagram("connectGTSRes", unknown),
+            Self::ConnectGtsRes { unknown } => datagram("connectGTSRes", unknown.0),
             Self::ModListRes => datagram("moddl_list_r", MOD_LIST),
             Self::ChallengeResponse { challenge } => {
                 datagram("challengeResponse", format!(" {challenge}\n").as_bytes())
@@ -243,11 +246,18 @@ impl<'a> ServerMessage<'a> {
 const MOD_LIST: &[u8] = b" \"\" \"\" 0 0";
 const CONNECT_RESPONSE: &[u8] = b" \"\"";
 
+/// The content of this message may start with a letter or `_`, so its name is
+/// recognised as a prefix.
+const CONNECT_GTS_RES: &[u8] = b"connectGTSRes";
+
 /// The name, a run of letters and `_` after the prefix, and the content.
 fn split(datagram: &[u8]) -> Result<(&[u8], &[u8]), ConnectionError> {
     let after = datagram
         .strip_prefix(&PREFIX)
         .ok_or(ConnectionError::NoPrefix)?;
+    if let Some(content) = after.strip_prefix(CONNECT_GTS_RES) {
+        return Ok((CONNECT_GTS_RES, content));
+    }
     let end = after
         .iter()
         .position(|&byte| !(byte.is_ascii_alphabetic() || byte == b'_'))
@@ -386,7 +396,14 @@ mod tests {
             (
                 b"\xff\xff\xff\xffconnectGTSRes\x0a\x11\x22",
                 ServerMessage::ConnectGtsRes {
-                    unknown: b"\x0a\x11\x22",
+                    unknown: Private(b"\x0a\x11\x22"),
+                },
+            ),
+            (
+                // A content that starts like the end of a name.
+                b"\xff\xff\xff\xffconnectGTSResab_",
+                ServerMessage::ConnectGtsRes {
+                    unknown: Private(b"ab_"),
                 },
             ),
             (
@@ -454,12 +471,13 @@ mod tests {
 
     #[test]
     fn a_content_that_does_not_fit_its_name_is_refused() {
-        let cases: [(&[u8], &str); 6] = [
+        let cases: [(&[u8], &str); 7] = [
             (b"connectReq x", "connectReq"),
             (b"getchallenge abcde dGlja2V0", "getchallenge"),
             (b"connect \"\\name\"", "connect"),
             (b"connect \"name\\tester\"", "connect"),
             (b"connect \\name\\tester", "connect"),
+            (b"connect \"\\name\\tester", "connect"),
             (b"stats\x01\x34\x12\x02\x06", "stats"),
         ];
         for (content, name) in cases {
@@ -537,14 +555,96 @@ mod tests {
     }
 
     #[test]
+    fn a_list_of_25_pairs_is_read_whole() {
+        // Arrange
+        let datagram = b"\xff\xff\xff\xffconnect \"\
+            \\a\\1\\b\\2\\c\\3\\d\\4\\e\\5\\f\\6\\g\\7\\h\\8\\i\\9\
+            \\j\\10\\k\\11\\l\\12\\m\\13\\n\\14\\o\\15\\p\\16\\q\\17\
+            \\r\\18\\s\\19\\t\\20\\u\\21\\v\\22\\w\\23\\x\\24\\y\\25\"";
+        let pairs: [(&[u8], &[u8]); 25] = [
+            (b"a", b"1"),
+            (b"b", b"2"),
+            (b"c", b"3"),
+            (b"d", b"4"),
+            (b"e", b"5"),
+            (b"f", b"6"),
+            (b"g", b"7"),
+            (b"h", b"8"),
+            (b"i", b"9"),
+            (b"j", b"10"),
+            (b"k", b"11"),
+            (b"l", b"12"),
+            (b"m", b"13"),
+            (b"n", b"14"),
+            (b"o", b"15"),
+            (b"p", b"16"),
+            (b"q", b"17"),
+            (b"r", b"18"),
+            (b"s", b"19"),
+            (b"t", b"20"),
+            (b"u", b"21"),
+            (b"v", b"22"),
+            (b"w", b"23"),
+            (b"x", b"24"),
+            (b"y", b"25"),
+        ];
+
+        // Act
+        let read = ClientMessage::read(datagram);
+
+        // Assert
+        let list = KeyValues(pairs.to_vec());
+        assert_eq!(read, Ok(ClientMessage::Connect(list)));
+    }
+
+    #[test]
+    fn a_repeated_key_gives_its_first_value() {
+        // Arrange
+        let list = KeyValues(vec![(b"name", b"first"), (b"name", b"second")]);
+
+        // Act
+        let value = list.get("name");
+
+        // Assert
+        assert_eq!(value, Some(Private(b"first")));
+    }
+
+    #[test]
+    fn a_missing_key_gives_no_value() {
+        // Arrange
+        let list = KeyValues(vec![(b"name", b"tester")]);
+
+        // Act
+        let value = list.get("password");
+
+        // Assert
+        assert_eq!(value, None);
+    }
+
+    #[test]
     fn printing_a_message_shows_no_private_value() {
         // Arrange
-        let private = ["abcde", "dGlja2V0", "1234", "sesame", "tester", "abc"];
-        for (_, message) in client_examples() {
-            // Act
-            let printed = format!("{message:?}");
+        let private = [
+            "abcde",
+            "dGlja2V0",
+            "1234",
+            "sesame",
+            "tester",
+            "abc",
+            "\x0a\x11\x22",
+            "ab_",
+        ];
+        let client = client_examples().into_iter();
+        let server = server_examples().into_iter();
 
-            // Assert
+        // Act
+        let printed: Vec<String> = client
+            .map(|(_, message)| format!("{message:?}"))
+            .chain(server.map(|(_, message)| format!("{message:?}")))
+            .collect();
+
+        // Assert
+        for printed in printed {
             for value in private {
                 // As text, and as the list of bytes that `Debug` would print.
                 let bytes = format!("{:?}", value.as_bytes());
@@ -627,6 +727,7 @@ mod tests {
 
         #[test]
         fn any_server_message_survives_being_written_and_read(
+            content in prop::collection::vec(any::<u8>(), 0..300),
             map in "[a-z_0-9]{0,20}",
             game_mode in "[a-z]{0,8}",
             unknown in any::<[u32; 4]>(),
@@ -639,6 +740,9 @@ mod tests {
                     map: &map,
                     game_mode: &game_mode,
                     unknown,
+                },
+                ServerMessage::ConnectGtsRes {
+                    unknown: Private(&content),
                 },
                 ServerMessage::ChallengeResponse { challenge },
                 ServerMessage::StatResponse { missing },
