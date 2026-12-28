@@ -127,6 +127,7 @@ Most directories do not exist yet. Create them only when the task needs them.
 - Never open, copy or translate original, decompiled or leaked code, or debug
   symbols, while writing Palaestra code. If the notes lack something, stop and
   ask the maintainer.
+- Mark the parts of each test with `// Arrange`, `// Act` and `// Assert`.
 - Game logic runs through a GSC interpreter that executes the original
   scripts; engine builtins are reimplemented in Rust.
 - Game scripts and clip maps belong to Activision. The converter prepares them
