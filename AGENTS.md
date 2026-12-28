@@ -147,6 +147,11 @@ Most directories do not exist yet. Create them only when the task needs them.
 
 ## Testing
 
+- **Tests prove that the feature does what was asked.** Start from what was
+  wanted, not from the code. A green pipeline is not the goal.
+- **Test the edges, not only the normal case:** nothing, one, the exact limit and
+  one past it, too long, cut short, repeated, out of order, refused. Before you
+  finish, break the code on purpose: a test must fail.
 - **Test first.** Write the unit test, see it fail for the expected reason, then
   write the smallest code that passes, and clean up. A bug fix starts with a
   test that shows the bug.
