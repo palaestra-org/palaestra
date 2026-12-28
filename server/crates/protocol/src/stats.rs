@@ -113,6 +113,20 @@ mod tests {
     }
 
     #[test]
+    fn an_upload_of_one_piece_is_complete_at_once() {
+        // Arrange
+        let mut upload = StatsUpload::default();
+
+        // Act
+        let missing = upload.add(0, 1, b"ab");
+        let joined = upload.joined();
+
+        // Assert
+        assert_eq!(missing, Ok(0));
+        assert_eq!(joined, Some(b"ab".to_vec()));
+    }
+
+    #[test]
     fn an_upload_with_a_piece_missing_joins_nothing() {
         // Arrange
         let mut upload = StatsUpload::default();
@@ -209,6 +223,24 @@ mod tests {
 
         // Assert
         assert_eq!(missing, Ok(u64::MAX - 1));
+    }
+
+    #[test]
+    fn the_largest_upload_joins_every_piece() {
+        // Arrange
+        let mut upload = StatsUpload::default();
+        for number in 0..63 {
+            upload.add(number, 64, &[number; 1_224]).unwrap();
+        }
+
+        // Act
+        let missing = upload.add(63, 64, &[63; 1_224]);
+        let joined = upload.joined().unwrap();
+
+        // Assert
+        assert_eq!(missing, Ok(0));
+        assert_eq!(joined.len(), 78_336);
+        assert_eq!(joined[78_335], 63);
     }
 
     proptest! {
