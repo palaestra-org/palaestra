@@ -48,6 +48,7 @@ mod tests {
     use proptest::prelude::*;
 
     use super::*;
+    use crate::packet::Body;
     use crate::pieces::tests::{message, piece};
     use crate::pieces::{MAX_PIECES, PIECE_SIZE, PieceKind, cut};
 
@@ -154,6 +155,103 @@ mod tests {
 
         // Assert
         assert_eq!(result, Err(PacketError::Piece));
+    }
+
+    #[test]
+    fn a_client_with_no_piece_yet_has_no_message() {
+        // Arrange
+        let reassembly = Reassembly::default();
+
+        // Act
+        let joined = reassembly.message();
+
+        // Assert
+        assert_eq!(joined, None);
+    }
+
+    #[test]
+    fn a_short_message_is_a_single_piece() {
+        // Arrange
+        let sent = message(3);
+        let datagrams = cut(9, PieceKind::OpeningState, &sent).unwrap();
+        let mut reassembly = Reassembly::default();
+
+        // Act
+        let answers = join(&datagrams, &mut reassembly);
+        let joined = reassembly.message();
+
+        // Assert
+        assert_eq!(answers, [0b1]);
+        assert_eq!(joined, Some(sent));
+    }
+
+    #[test]
+    fn a_piece_received_again_keeps_the_first_copy() {
+        // Arrange
+        let sent = message(PIECE_SIZE + 3);
+        let datagrams = cut(9, PieceKind::OpeningState, &sent).unwrap();
+        let mut reassembly = Reassembly::default();
+        join(&datagrams[1..], &mut reassembly);
+        let other = Piece {
+            data: Body(&[0xaa; 3]),
+            ..Piece::read(&datagrams[1]).unwrap()
+        };
+
+        // Act
+        let answer = reassembly.add(&other);
+        join(&datagrams[..1], &mut reassembly);
+        let joined = reassembly.message();
+
+        // Assert
+        assert_eq!(answer, Ok(0b10));
+        assert_eq!(joined, Some(sent));
+    }
+
+    #[test]
+    fn a_refused_piece_does_not_start_a_message() {
+        // Arrange
+        // Piece 2 of 6 with 3 bytes is refused.
+        let short = Piece {
+            number: 2,
+            ..piece()
+        };
+        let next = Piece {
+            sequence: 10,
+            ..piece()
+        };
+        let mut reassembly = Reassembly::default();
+        reassembly.add(&short).unwrap_err();
+
+        // Act
+        let answer = reassembly.add(&next);
+
+        // Assert
+        assert_eq!(answer, Ok(0b10_0000));
+    }
+
+    #[test]
+    fn a_piece_refused_for_its_count_changes_nothing() {
+        // Arrange
+        let mut reassembly = Reassembly::default();
+        reassembly.add(&piece()).unwrap();
+        let shorter = Piece {
+            number: 4,
+            last: 4,
+            ..piece()
+        };
+        reassembly.add(&shorter).unwrap_err();
+        let first = Piece {
+            number: 0,
+            data: Body(&[0; PIECE_SIZE]),
+            ..piece()
+        };
+
+        // Act
+        let answer = reassembly.add(&first);
+
+        // Assert
+        // The answer still names piece 5.
+        assert_eq!(answer, Ok(0b10_0001));
     }
 
     proptest! {

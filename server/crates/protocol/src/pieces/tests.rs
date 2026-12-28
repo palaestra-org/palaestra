@@ -123,6 +123,15 @@ fn a_message_that_fills_its_pieces_has_no_rest() {
 }
 
 #[test]
+fn a_message_of_nothing_is_cut_into_no_piece() {
+    // Act
+    let datagrams = cut(9, PieceKind::OpeningState, &[]);
+
+    // Assert
+    assert_eq!(datagrams, Ok(Vec::new()));
+}
+
+#[test]
 fn a_message_beyond_what_an_answer_can_name_is_refused() {
     // Arrange
     let too_large = message(MAX_PIECES * PIECE_SIZE + 1);
@@ -172,6 +181,20 @@ fn a_piece_beyond_what_an_answer_can_name_is_refused() {
 }
 
 #[test]
+fn a_piece_beyond_what_an_answer_can_name_is_not_read() {
+    // Arrange
+    let mut datagram = PIECE.to_vec();
+    // Piece 128, the last one.
+    datagram[4..6].copy_from_slice(&[128, 128]);
+
+    // Act
+    let result = Piece::read(&datagram);
+
+    // Assert
+    assert_eq!(result, Err(PacketError::Piece));
+}
+
+#[test]
 fn a_piece_larger_than_a_full_one_is_not_read() {
     // Arrange
     let data = [0; PIECE_SIZE + 1];
@@ -215,6 +238,71 @@ fn a_piece_that_is_not_full_is_not_written_unless_it_is_the_last() {
 
     // Assert
     assert_eq!(result, Err(PacketError::Piece));
+}
+
+#[test]
+fn a_piece_that_is_not_full_is_not_read_unless_it_is_the_last() {
+    // Arrange
+    let mut datagram = PIECE.to_vec();
+    // Piece 2 of 6.
+    datagram[4] = 2;
+
+    // Act
+    let result = Piece::read(&datagram);
+
+    // Assert
+    assert_eq!(result, Err(PacketError::Piece));
+}
+
+#[test]
+fn an_answer_whose_fields_contradict_each_other_is_refused() {
+    // Byte to change, and its new value.
+    let cases = [
+        (6, 6),    // piece 6 when the last is 5
+        (6, 2),    // a piece that is not full and not the last
+        (8, 0xd1), // another full size
+    ];
+    for (offset, value) in cases {
+        // Arrange
+        let mut datagram = ANSWERED.to_vec();
+        datagram[offset] = value;
+
+        // Act
+        let result = PieceAnswer::read(&datagram);
+
+        // Assert
+        assert_eq!(result, Err(PacketError::Piece), "byte {offset}");
+    }
+}
+
+#[test]
+fn a_piece_with_a_sequence_number_too_large_is_not_written() {
+    // Arrange
+    let too_large = Piece {
+        sequence: MAX_SEQUENCE + 1,
+        ..piece()
+    };
+
+    // Act
+    let result = too_large.to_bytes();
+
+    // Assert
+    assert_eq!(result, Err(PacketError::Sequence));
+}
+
+#[test]
+fn an_answer_with_a_sequence_number_too_large_is_not_written() {
+    // Arrange
+    let too_large = PieceAnswer {
+        sequence: MAX_SEQUENCE + 1,
+        ..piece().answer(0x1234, 0)
+    };
+
+    // Act
+    let result = too_large.to_bytes();
+
+    // Assert
+    assert_eq!(result, Err(PacketError::Sequence));
 }
 
 #[test]
