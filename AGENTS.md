@@ -106,7 +106,10 @@ Most directories do not exist yet. Create them only when the task needs them.
   scope out when a change spans several areas.
 - Subject: lowercase, no trailing period, at most 72 characters.
 - Always write a detailed body: what changed and why, wrapped at 72 columns.
-  Add `Refs:` or `BREAKING CHANGE:` footers when relevant.
+  Add a `BREAKING CHANGE:` footer when relevant.
+- Say things in plain words. No ticket, requirement or rule number in code
+  comments, tests, commit messages or pull requests: a reader cannot look them
+  up. Link to the document when it helps.
 - PR titles and descriptions follow the same rules, since they become the
   squashed commit.
 - Label every pull request when opening it (`gh pr create --label ...`): one
@@ -130,7 +133,6 @@ Most directories do not exist yet. Create them only when the task needs them.
 - Follow the
   [consistency conventions](docs/initiative-palaestra-v1/arch-spine-palaestra-v1/arch-spine-palaestra-v1.md#consistency-conventions)
   of the architecture spine: file size, repeated code, logs, dependencies.
-- Mark the parts of each test with `// Arrange`, `// Act` and `// Assert`.
 - Game logic runs through a GSC interpreter that executes the original
   scripts; engine builtins are reimplemented in Rust.
 - Game scripts and clip maps belong to Activision. The converter prepares them
@@ -142,6 +144,23 @@ Most directories do not exist yet. Create them only when the task needs them.
   E07 adds it; no earlier task does.
 - Never send stats commands to the client without an explicit decision from
   the maintainers.
+
+## Testing
+
+- **Test first.** Write the unit test, see it fail for the expected reason, then
+  write the smallest code that passes, and clean up. A bug fix starts with a
+  test that shows the bug.
+- **Unit tests** cover our own logic, one part at a time, without network or
+  database.
+- **Integration tests** cover several parts together, in the same pull request
+  as the code. They use a real database started by Testcontainers, not a mock.
+- Mark the parts of each test with `// Arrange`, `// Act` and `// Assert`.
+- One behaviour per test, and its name says which one. If no mistake of ours
+  could make a test fail, do not write it.
+- Work out expected values by hand. Never copy them from what the code returned,
+  and never change one to turn a test green without saying why.
+- Use invented data only. Every test runs after a `git clone`, without game
+  files.
 
 ## Never commit or publish
 
