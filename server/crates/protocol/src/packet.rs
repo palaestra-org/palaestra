@@ -6,7 +6,7 @@
 //!
 //! The number of the last message received is in the clear, so the server
 //! can choose a delta baseline without reading a body. Bodies are carried as
-//! they are: reading a compressed one is not possible yet.
+//! they are.
 
 use std::fmt;
 
@@ -392,8 +392,14 @@ mod tests {
         let printed = format!("{client:?} {server:?}");
 
         // Assert
-        assert!(printed.contains("Body(2 bytes)"), "{printed}");
-        assert!(!printed.contains("170"), "{printed}");
+        assert_eq!(
+            printed,
+            "ClientPacket { sequence: 5, qport: 4660, unknown: 128, \
+             last_server_message: 258, last_server_command: 7, \
+             compression: Compressed, body: Body(2 bytes) } \
+             ServerPacket { sequence: 42, message: ServerMessage { \
+             last_client_command: 3, compression: Clear, body: Body(2 bytes) } }"
+        );
     }
 
     proptest! {
