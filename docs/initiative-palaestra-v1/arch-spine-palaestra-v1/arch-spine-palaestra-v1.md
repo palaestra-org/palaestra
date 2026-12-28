@@ -230,6 +230,8 @@ flowchart TD
 | Concern | Convention |
 |---|---|
 | Language | English for code, documents and the web interface |
+| File size | One subject per file, under 500 lines with its tests. When the tests make a file too long, they move to their own file next to the code, such as `connection/tests.rs`. Generated files and tables of data are exempt |
+| Repeated code | Look for an existing helper before writing one. Code that two modules need is written once. Tests may repeat themselves when that keeps them easy to read |
 | Interface text | Every text goes through the translation library, with one English file in V1 |
 | Colours | Components use theme variables only, never a fixed colour. V1 has a light and a dark theme |
 | API data in the web interface | TanStack Query holds it; components never fetch in `useEffect` |
