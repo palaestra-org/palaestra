@@ -262,7 +262,6 @@ mod tests {
     }
 
     proptest! {
-        // E01-REQ-08
         #[test]
         fn any_message_is_refused_or_read_without_panic(
             first in prop::sample::select(vec![COMMAND, UPDATE, END]),
