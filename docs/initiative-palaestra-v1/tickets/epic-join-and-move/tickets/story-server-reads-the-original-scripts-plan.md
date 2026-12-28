@@ -48,9 +48,16 @@ an invented example.
   with access by key.
 - An independent review ran afterwards. On this part, errors are now compared
   with the path as the system displays it. The object list has 13 tests.
-- Left to do in this story: the compiled scripts and their report
-  (rest of E01-REQ-10, E01-REQ-11), and the startup log in the `server`
-  binary (E01-REQ-13, "keeps running").
+- 2026-12-27, second part (second pull request): compiled scripts read and
+  followed from a first set, with counts and missing names.
+- Left to do in this story: the count of functions that cannot be decoded
+  (rest of E01-REQ-11; the instructions are not described yet), and the
+  startup log in the `server` binary (E01-REQ-11, E01-REQ-13 "keeps
+  running").
+- On the compiled scripts, the review found two defects, now corrected: the
+  copies of names and texts had no limit, and a missing `scripts` folder gave
+  an empty result. Tests were added where a broken reader still passed. The
+  compiled scripts have 23 tests.
 
 ## Verification
 
