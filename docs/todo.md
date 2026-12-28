@@ -85,3 +85,5 @@ Words used above:
 - Follow Plutonium updates: they can change what the client expects.
 - Weapon actions, damage and death belong to the next milestone. A player who
   aims slows down, so aiming may cause corrections until then.
+- One day, talk with the Plutonium team about encrypting the traffic between the
+  client and the server. Only the client can bring it.
