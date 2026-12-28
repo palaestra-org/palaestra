@@ -3,3 +3,4 @@
 pub mod baseline;
 pub mod connection;
 pub mod field_tables;
+pub mod stats;
