@@ -5,6 +5,13 @@ change a line in the pull request that does the work. When the milestone is done
 replace this list with the next one. Later milestones are not detailed in
 advance.
 
+## First
+
+- [ ] **Ask Plutonium** whether it accepts a private third-party server that is
+  not on its server list, with a password, at more than 20 updates per second.
+  Its public pages do not say. The answer comes before more code, since a refusal
+  would change the project
+
 ## In progress
 
 **A player joins and stands on Nuketown**
