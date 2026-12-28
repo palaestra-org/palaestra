@@ -4,5 +4,7 @@ pub mod baseline;
 pub mod blocks;
 pub mod connection;
 pub mod field_tables;
+mod numbered;
 pub mod packet;
+pub mod pieces;
 pub mod stats;
