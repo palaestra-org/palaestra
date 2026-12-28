@@ -1,5 +1,5 @@
 //! The server's baselines against a separate model of the history that the
-//! client keeps (E01-REQ-53).
+//! client keeps.
 
 mod client_model;
 

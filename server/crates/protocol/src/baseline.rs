@@ -1,5 +1,5 @@
 //! The numbers of the messages sent to a client, and the update that each
-//! delta is built on (AD-1).
+//! delta is built on.
 //!
 //! One number counts every message to a client, from 1, whatever the message
 //! holds, and the client names the last one it received.
@@ -104,7 +104,6 @@ mod tests {
         assert_eq!(third, 3);
     }
 
-    // E01-REQ-04
     #[test]
     fn a_delta_is_built_on_an_update_acknowledged_1_to_15_messages_old() {
         for age in 1..=15 {
@@ -120,7 +119,6 @@ mod tests {
         }
     }
 
-    // E01-REQ-05
     #[test]
     fn a_full_update_follows_an_acknowledgement_16_messages_old() {
         // Arrange
@@ -135,7 +133,6 @@ mod tests {
         assert_eq!(update.distance(), 0);
     }
 
-    // E01-REQ-05
     #[test]
     fn a_full_update_follows_when_nothing_was_acknowledged() {
         // Arrange

@@ -1,10 +1,10 @@
-//! A model of the history of updates that the client keeps (E01-REQ-53).
+//! A model of the history of updates that the client keeps.
 //!
 //! It uses nothing from the server, neither code nor constant: otherwise it
 //! would repeat the server's mistakes. It moves to the simulated client when
 //! that exists.
 
-/// The client keeps 16 places (AD-1), counted here in message numbers.
+/// The client keeps 16 places, counted here in message numbers.
 ///
 /// Assumption: a message without an update takes a place in the history too.
 /// This is the stricter reading.
@@ -27,7 +27,7 @@ impl ClientHistory {
                  which the client does not hold"
             ))
         };
-        // Too old, whatever the client has received (E01-REQ-53).
+        // Too old, whatever the client has received.
         if let Some(baseline) = baseline
             && number
                 .checked_sub(baseline)
