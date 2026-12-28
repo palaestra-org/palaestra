@@ -389,7 +389,6 @@ fn an_answer_cut_short_is_refused() {
 }
 
 proptest! {
-    // E01-REQ-08
     #[test]
     fn random_bytes_never_panic(datagram in prop::collection::vec(any::<u8>(), 0..1_500)) {
         // Act
@@ -397,7 +396,6 @@ proptest! {
         let _ = Piece::read(&datagram);
     }
 
-    // E01-REQ-08
     #[test]
     fn a_full_piece_with_random_fields_never_panics(
         mut datagram in prop::collection::vec(any::<u8>(), 28..1_500),
@@ -422,7 +420,6 @@ proptest! {
         let _ = Piece::read(&datagram);
     }
 
-    // E01-REQ-08
     #[test]
     fn an_answer_with_any_fields_in_range_is_read(
         mut datagram in prop::collection::vec(any::<u8>(), 28),
