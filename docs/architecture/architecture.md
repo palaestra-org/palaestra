@@ -188,21 +188,27 @@ container resets an administrator's password.
 
 ## Hosting
 
-- **One command starts everything.** One Compose file runs the converter once,
-  then the game server, the management API, the database and Caddy. The host
-  installs and configures none of them separately.
+- **One command starts everything:** the converter once, then the game server, the
+  management API and the database, from one Compose file.
 - **An IP address is enough.** Players join the game by address, and the host
   opens the web interface the same way. A domain name is optional.
-- **The web interface always uses HTTPS,** so that a password never travels in
-  clear text. This is the only reason Caddy is there: it is a small web server,
-  started with the rest, that handles HTTPS on its own. With a domain, or
-  a public address when possible, the browser trusts it at once. Otherwise, such
-  as on a local network, the browser shows a warning to accept.
-- Only the game port and the web ports are open to the outside.
-- **A host who already has a proxy** can use it instead of Caddy. The API is then
-  published on the local machine only, and trusts forwarded headers from that
-  proxy alone.
-- Game traffic goes straight to the game server, never through Caddy or a proxy.
+- **Over a network, the web interface always uses HTTPS,** so that a password
+  never travels in clear text. Caddy, a small web server, is there only for that.
+- **Caddy is optional.** It starts by default, for a host who has nothing in
+  place. Without it, the web interface answers on the machine itself only, so it
+  is never exposed without HTTPS by mistake.
+
+| Situation | Caddy | The web interface opens at |
+|---|---|---|
+| A server with nothing in place | Ours | `https://` and the server's domain or IP address |
+| A server that already has Caddy, nginx or another proxy | Theirs. Ours does not start, since both would need the same ports | The address chosen in their proxy |
+| A test on one's own computer | None | `http://localhost` |
+
+- With a domain, or a public address when possible, the browser trusts our Caddy
+  at once. Otherwise, such as on a local network, it shows a warning to accept.
+- The API trusts forwarded headers only from the proxy in front of it.
+- Only the game port and the web ports are open to the outside. Game traffic goes
+  straight to the game server, never through a proxy.
 - Production is the host's machine. There is no shared staging environment and
   no paid service.
 
@@ -279,7 +285,7 @@ version that the rest supports, never a release candidate.
 | Session library, session limits and sign-in limits | Before accounts |
 | Can a member change their own password? | Before accounts |
 | Which certificate a host with a public address and no domain gets without a manual step | With hosting |
-| How the Compose file switches to the host's own proxy | With hosting |
+| How a host starts the Compose file without our Caddy | With hosting |
 | How the converter knows that files are already converted | With hosting |
 | How the database is saved and upgraded | Before the hosting documentation |
 | How images and releases are numbered | Before the first release |
