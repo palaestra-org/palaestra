@@ -415,7 +415,6 @@ proptest! {
         }
     }
 
-    // E01-REQ-08
     #[test]
     fn a_known_name_with_any_content_never_panics(datagram in datagrams()) {
         // Act
