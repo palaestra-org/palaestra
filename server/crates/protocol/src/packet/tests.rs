@@ -263,7 +263,6 @@ proptest! {
         prop_assert_eq!(read, Ok(server));
     }
 
-    // E01-REQ-08
     #[test]
     fn random_bytes_never_panic(
         datagram in prop::collection::vec(any::<u8>(), 0..2_000),
@@ -273,7 +272,6 @@ proptest! {
         let _ = ServerPacket::read(&datagram);
     }
 
-    // E01-REQ-08
     #[test]
     fn random_fields_behind_the_flags_of_a_whole_message_never_panic(
         mut datagram in prop::collection::vec(any::<u8>(), 0..2_000),
