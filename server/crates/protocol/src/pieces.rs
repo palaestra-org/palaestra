@@ -14,6 +14,7 @@
 
 use std::fmt;
 
+use crate::numbered::{self, Pieces};
 use crate::packet::{Body, MAX_SEQUENCE, PacketError, header, take};
 
 /// The data of a full piece.
@@ -222,7 +223,7 @@ pub fn cut(sequence: u32, kind: PieceKind, message: &[u8]) -> Result<Vec<Vec<u8>
 #[derive(Default)]
 pub struct Reassembly {
     sequence: u32,
-    pieces: Vec<Option<Box<[u8]>>>,
+    pieces: Pieces,
 }
 
 impl fmt::Debug for Reassembly {
@@ -238,32 +239,20 @@ impl Reassembly {
         let count = usize::from(last) + 1;
         if self.pieces.is_empty() {
             self.sequence = piece.sequence;
-            self.pieces.resize(count, None);
         }
         if piece.sequence != self.sequence {
             return Err(PacketError::OtherMessage);
         }
-        if count != self.pieces.len() {
+        if !numbered::agrees(&self.pieces, count) {
             return Err(PacketError::Piece);
         }
-        self.pieces[usize::from(number)].get_or_insert_with(|| piece.data.0.into());
-        Ok(self.received())
+        numbered::keep(&mut self.pieces, number, count, piece.data.0);
+        Ok(numbered::mask(&self.pieces, Option::is_some))
     }
 
     /// The message, once no piece is missing.
     pub fn message(&self) -> Option<Vec<u8>> {
-        if self.pieces.is_empty() || self.pieces.contains(&None) {
-            return None;
-        }
-        let pieces: Vec<&[u8]> = self.pieces.iter().flatten().map(AsRef::as_ref).collect();
-        Some(pieces.concat())
-    }
-
-    fn received(&self) -> u128 {
-        let pieces = self.pieces.iter().enumerate();
-        pieces
-            .filter(|(_, piece)| piece.is_some())
-            .fold(0, |received, (number, _)| received | 1 << number)
+        numbered::joined(&self.pieces)
     }
 }
 

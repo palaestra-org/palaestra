@@ -8,6 +8,8 @@
 
 use std::fmt;
 
+use crate::numbered::{self, Pieces};
+
 /// The size of a full piece.
 const MAX_PIECE_SIZE: usize = 1_224;
 
@@ -42,7 +44,7 @@ impl std::error::Error for StatsError {}
 /// The pieces that one client has sent so far.
 #[derive(Default)]
 pub struct StatsUpload {
-    pieces: Vec<Option<Box<[u8]>>>,
+    pieces: Pieces,
 }
 
 impl fmt::Debug for StatsUpload {
@@ -54,11 +56,14 @@ impl fmt::Debug for StatsUpload {
 impl StatsUpload {
     /// Takes piece `number`, from 0, of `count`, and returns the mask to
     /// answer with: bit `n` is set while piece `n` is missing.
+    ///
+    /// Assumption: a piece shorter than a full one is accepted, even when it
+    /// is not the last.
     pub fn add(&mut self, number: u8, count: u8, data: &[u8]) -> Result<u64, StatsError> {
         if count == 0 || count > MAX_PIECES {
             return Err(StatsError::PieceCount);
         }
-        if !self.pieces.is_empty() && self.pieces.len() != usize::from(count) {
+        if !numbered::agrees(&self.pieces, usize::from(count)) {
             return Err(StatsError::CountChanged);
         }
         if number >= count {
@@ -68,25 +73,14 @@ impl StatsUpload {
             return Err(StatsError::TooLarge);
         }
 
-        self.pieces.resize(usize::from(count), None);
-        self.pieces[usize::from(number)].get_or_insert_with(|| data.into());
-        Ok(self.missing())
+        numbered::keep(&mut self.pieces, number, usize::from(count), data);
+        // No more than `MAX_PIECES` bits can be set.
+        Ok(numbered::mask(&self.pieces, Option::is_none) as u64)
     }
 
     /// The pieces in order, once none is missing.
     pub fn joined(&self) -> Option<Vec<u8>> {
-        if self.pieces.is_empty() || self.missing() != 0 {
-            return None;
-        }
-        let pieces: Vec<&[u8]> = self.pieces.iter().flatten().map(AsRef::as_ref).collect();
-        Some(pieces.concat())
-    }
-
-    fn missing(&self) -> u64 {
-        let pieces = self.pieces.iter().enumerate();
-        pieces
-            .filter(|(_, piece)| piece.is_none())
-            .fold(0, |mask, (number, _)| mask | 1 << number)
+        numbered::joined(&self.pieces)
     }
 }
 
