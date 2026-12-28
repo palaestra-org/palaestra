@@ -276,3 +276,4 @@ version that the rest supports, never a release candidate.
 | How the converter knows that files are already converted | With hosting |
 | How the database is saved and upgraded | Before the hosting documentation |
 | How images and releases are numbered | Before the first release |
+| Does Plutonium accept a private third-party server that is not on its list, at more than 20 updates per second? | Before any public release |
