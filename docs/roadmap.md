@@ -10,9 +10,6 @@ once every check under it is true. There are no dates. The work in progress is i
 A group of friends plays a whole evening of free-for-all on Palaestra and has no
 reason to go back to their old server. Anyone who owns the game can host it.
 
-- [ ] **0. Plutonium's answer.** It accepts a private third-party server that is
-  not on its list, at more than 20 updates per second. This comes before more
-  code.
 - [ ] **1. Join and move.** Players join by address with a password, see each
   other and move.
   - Two players run around Nuketown together at 60 updates per second, and nobody
