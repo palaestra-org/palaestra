@@ -264,6 +264,7 @@ version that the rest supports, never a release candidate.
 
 | Question | Decide |
 |---|---|
+| Does Plutonium accept a private third-party server that is not on its list, at more than 20 updates per second? | **Now, before more code** |
 | How hits account for each player's delay | Before shots |
 | How the server records and replays the killcam | Before the killcam |
 | Which address the live match shows: the server does not know its public one | Before the live match screen |
@@ -276,4 +277,3 @@ version that the rest supports, never a release candidate.
 | How the converter knows that files are already converted | With hosting |
 | How the database is saved and upgraded | Before the hosting documentation |
 | How images and releases are numbered | Before the first release |
-| Does Plutonium accept a private third-party server that is not on its list, at more than 20 updates per second? | Before any public release |
