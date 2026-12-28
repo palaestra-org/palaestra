@@ -68,6 +68,6 @@ Wanted, in no order, and not planned yet:
 - cheat detection. It only warns the administrators; a person always decides;
 - an update rate that adapts to each player's connection;
 - permissions for web accounts, and the interface in other languages;
-- public listing, if Plutonium's rules allow it and without touching the player's
-  profile;
+- public listing, preferably with Plutonium's written agreement, and without
+  touching the player's profile;
 - player progression, only with Plutonium's written agreement.
