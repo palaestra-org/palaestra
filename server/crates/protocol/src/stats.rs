@@ -212,7 +212,6 @@ mod tests {
     }
 
     proptest! {
-        // E01-REQ-08
         #[test]
         fn any_series_of_pieces_never_panics(
             pieces in prop::collection::vec(
