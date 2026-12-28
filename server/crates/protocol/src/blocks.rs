@@ -208,6 +208,48 @@ mod tests {
     }
 
     #[test]
+    fn blocks_are_written_one_after_the_other() {
+        // Arrange
+        let mut message = Vec::new();
+
+        // Act
+        for (_, block) in examples() {
+            block.write(&mut message).unwrap();
+        }
+
+        // Assert
+        assert_eq!(message, [COMMAND_BYTES, UPDATE_BYTES, &[0x0e]].concat());
+    }
+
+    #[test]
+    fn a_command_with_an_empty_text_is_read() {
+        // Act
+        let read = Block::read(&[0x0a, 0x05, 0x00, 0x00, 0x00, 0x00]);
+
+        // Assert
+        let empty = Block::Command {
+            number: 5,
+            text: b"",
+        };
+        assert_eq!(read, Ok((empty, &[][..])));
+    }
+
+    #[test]
+    fn a_command_with_an_empty_text_is_written() {
+        // Arrange
+        let empty = Block::Command {
+            number: 5,
+            text: b"",
+        };
+
+        // Act
+        let message = written(empty);
+
+        // Assert
+        assert_eq!(message, [0x0a, 0x05, 0x00, 0x00, 0x00, 0x00]);
+    }
+
+    #[test]
     fn a_message_cut_inside_a_block_is_refused() {
         for bytes in [COMMAND_BYTES, UPDATE_BYTES] {
             for length in 0..bytes.len() {
@@ -236,6 +278,23 @@ mod tests {
         let command = Block::Command {
             number: 1,
             text: b"a\0b",
+        };
+
+        // Act
+        let result = command.write(&mut message);
+
+        // Assert
+        assert_eq!(result, Err(BlockError::ZeroInText));
+        assert!(message.is_empty());
+    }
+
+    #[test]
+    fn a_command_text_that_ends_with_a_zero_is_not_written() {
+        // Arrange
+        let mut message = Vec::new();
+        let command = Block::Command {
+            number: 1,
+            text: b"ab\0",
         };
 
         // Act
