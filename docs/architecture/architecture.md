@@ -33,7 +33,7 @@ decision written here is a bug.
   decision.
 - **Private by default.** Players join by address, and the server does not
   register with the Plutonium server list. A public listing is planned for
-  later. It needs Plutonium's rules to allow it, and it must not touch the
+  later, preferably with Plutonium's written agreement. It must not touch the
   player's profile.
 - **No file to edit.** The host changes every setting from the web interface,
   without editing a file or restarting a container by hand.
