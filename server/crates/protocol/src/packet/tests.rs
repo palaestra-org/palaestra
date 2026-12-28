@@ -110,6 +110,38 @@ fn a_server_packet_shorter_than_its_fixed_fields_is_refused() {
 }
 
 #[test]
+fn a_client_packet_with_an_empty_body_is_read() {
+    // Arrange
+    // The 16 fixed bytes alone.
+    let datagram = &CLIENT[..16];
+
+    // Act
+    let read = ClientPacket::read(datagram);
+
+    // Assert
+    let empty = ClientPacket {
+        body: Body(&[]),
+        ..client()
+    };
+    assert_eq!(read, Ok(empty));
+}
+
+#[test]
+fn a_server_packet_with_an_empty_body_is_read() {
+    // Arrange
+    // The 9 fixed bytes alone.
+    let datagram = &SERVER[..9];
+
+    // Act
+    let read = ServerPacket::read(datagram);
+
+    // Assert
+    let mut empty = server();
+    empty.message.body = Body(&[]);
+    assert_eq!(read, Ok(empty));
+}
+
+#[test]
 fn a_packet_with_other_flags_is_not_a_whole_message() {
     // Arrange
     let mut piece = SERVER.to_vec();
@@ -120,6 +152,19 @@ fn a_packet_with_other_flags_is_not_a_whole_message() {
 
     // Assert
     assert_eq!(result, Err(PacketError::Flags(0xc)));
+}
+
+#[test]
+fn the_lowest_flag_alone_is_refused() {
+    // Arrange
+    let mut packet = SERVER.to_vec();
+    packet[3] = 0x10;
+
+    // Act
+    let result = ServerPacket::read(&packet);
+
+    // Assert
+    assert_eq!(result, Err(PacketError::Flags(1)));
 }
 
 #[test]
@@ -149,6 +194,19 @@ fn an_unknown_compression_byte_is_refused() {
 }
 
 #[test]
+fn a_client_packet_with_an_unknown_compression_byte_is_refused() {
+    // Arrange
+    let mut packet = CLIENT.to_vec();
+    packet[15] = 0x02;
+
+    // Act
+    let result = ClientPacket::read(&packet);
+
+    // Assert
+    assert_eq!(result, Err(PacketError::Compression(2)));
+}
+
+#[test]
 fn a_sequence_number_never_spills_into_the_flags() {
     // Arrange
     let largest = ServerPacket {
@@ -171,6 +229,21 @@ fn a_sequence_number_too_large_is_not_written() {
     let too_large = ServerPacket {
         sequence: MAX_SEQUENCE + 1,
         ..server()
+    };
+
+    // Act
+    let result = too_large.to_bytes();
+
+    // Assert
+    assert_eq!(result, Err(PacketError::Sequence));
+}
+
+#[test]
+fn a_client_sequence_number_too_large_is_not_written() {
+    // Arrange
+    let too_large = ClientPacket {
+        sequence: MAX_SEQUENCE + 1,
+        ..client()
     };
 
     // Act
