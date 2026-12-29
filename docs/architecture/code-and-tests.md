@@ -85,13 +85,16 @@ Two tools, because they see different things:
   report nothing.
 - **Lighthouse, on each screen as it loads,** covers the rest.
 
-| Lighthouse category | Target |
-|---|---|
-| Accessibility | 100. A lower score fails the pull request |
-| Best practices | 100. A lower score fails the pull request |
-| Performance | 90 or more, on the median of several runs. Reported, never blocking: shared machines are too uneven |
-| Agentic browsing | Read for information. It has no score out of 100 and is still experimental |
-| SEO | Off: these pages are private and no search engine should find them |
+Every pull request that touches the web interface checks all its screens, not
+only those it changes: a shared button or colour can break another screen. The
+pipeline opens them with a fake API and invented data.
 
-The targets are confirmed on the first real screen. These tools run on our side
-only: the interface measures nothing about the people who use it.
+| Lighthouse category | Target to start with |
+|---|---|
+| Accessibility | 100, since axe-core already accepts no fault. A lower score fails the check |
+| Best practices | 90 or more. A lower score fails the check |
+| Performance | 90 or more on a computer, on the median of several runs. Reported, never blocking: shared machines are too uneven |
+
+The other categories are off. The first real screens confirm these targets, which
+can then go up. These tools run on our side only: the interface measures nothing
+about the people who use it.
