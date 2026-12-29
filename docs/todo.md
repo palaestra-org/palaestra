@@ -45,8 +45,8 @@ advance.
 ## Next
 
 - [ ] **Floors and walls.** Read the map's collision and find where a line or a
-  standing player meets it. Describe the format in `contracts/game-files/`; ask
-  the maintainer for it before starting. Done when the startup log shows no spawn
+  standing player meets it. Its format still has to be described in
+  `contracts/game-files/`. Done when the startup log shows no spawn
   point without ground or room to stand
 - [ ] **Walk, sprint and jump.** Each input is applied when it arrives, with the
   result the client predicted. Log each correction. Done when a player goes

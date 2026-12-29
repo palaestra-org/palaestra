@@ -47,10 +47,8 @@ and ease of hosting.
 
 ## Who it is for
 
-**First, a small group of friends** who play Ballista free-for-all on Nuketown in
-the evening. They know exactly how the game should feel, and notice a wrong jump,
-a missed hit or a player who stutters. They want to join and play.
+**Players** who know exactly how the game should feel, and notice a wrong jump, a
+missed hit or a player who stutters. They want to join and play.
 
-**Then, anyone who wants to host a private server.** They own the game, can run
-Docker, and have never spoken to the project's authors. The documentation has to
-be enough for them.
+**Hosts** who want a private server for their group. They own the game and can run
+Docker. The documentation has to be enough for them.
