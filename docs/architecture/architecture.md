@@ -1,7 +1,8 @@
 # Architecture
 
 The rules Palaestra never breaks, the decisions taken, and why. It stays high
-level: values, formats and exact behaviour live in the code and its tests.
+level: values, formats and exact behaviour live in the code and its tests. How we
+write and test code is in [code-and-tests.md](code-and-tests.md).
 
 This is a living document. A pull request that takes or changes a decision also
 changes this page, with a maintainer's agreement. Code that breaks a rule or a
@@ -14,8 +15,6 @@ decision written here is a bug.
 - [Game files](#game-files)
 - [Management API and web interface](#management-api-and-web-interface)
 - [Hosting](#hosting)
-- [Tests and measurements](#tests-and-measurements)
-- [Code conventions](#code-conventions)
 - [Technologies](#technologies)
 - [Not decided yet](#not-decided-yet)
 
@@ -227,52 +226,6 @@ included, and could try to change it.
 
 The web interface is not concerned: it uses HTTPS and has its own accounts.
 
-## Tests and measurements
-
-How to write a test is in [`AGENTS.md`](../../AGENTS.md#testing). These points
-come on top:
-
-- **A green suite does not prove compatibility.** The code, the tests and the
-  simulated client share one reading of the format, and its mistakes. Work that
-  changes what the server sends, accepts or simulates ends with a person playing
-  with the real client.
-- **A simulated client** joins, plays and leaves like a real one. It fails its
-  run when it receives an update it could not decode, a stats command, or a state
-  the rules of the game forbid, such as a player who jumps across the map.
-- **Simulated clients never connect to the original server.** That could look
-  like an attempt to probe the anti-cheat.
-- **Real time is judged on a dedicated machine only.** Shared pipeline machines
-  pause at random, so the server reads time from a clock that tests replace.
-- **The server reports, not the eye.** At startup it logs what it read and what
-  is missing. After each match it logs the share of updates sent on time, gaps
-  and their cause, position corrections, display delay, disconnects and cost.
-- **These reports never identify anyone:** no player name, account, input or
-  position. The server never records anyone's play.
-- **A gap in the updates is the server's fault unless the log proves
-  otherwise,** for example a machine taken away by its host.
-- **One pipeline per application.** It runs only when a pull request touches that
-  application or a contract it uses. No check is mandatory for GitHub, since one
-  that does not start would block the merge. Maintainers do not merge a red pull
-  request, and a red `main` is repaired first.
-- **End-to-end tests stay few.** An unstable one is repaired or removed, never
-  retried until green.
-
-## Code conventions
-
-| Subject | Convention |
-|---|---|
-| File size | One subject per file, under 500 lines. Generated files and tables of data are exempt |
-| Rust unit tests | In a `tests` module at the end of the file they test. When they take it past 500 lines, the module moves to its own file, such as `connection/tests.rs` |
-| Repeated code | Look for an existing helper before writing one. Code that two modules need is written once. Tests may repeat themselves when that keeps them easy to read |
-| Interface text | Every text goes through the translation library. English is the only language for now |
-| Colours | Components use theme variables, never a fixed colour |
-| Data in the web interface | TanStack Query holds what comes from the API. Components never fetch in `useEffect` |
-| Generated files | Committed only when their tool requires it. The gRPC code is generated at build time |
-| Dependencies | Before adoption, check that the project is active, has a stable release and works with the rest. No experimental library |
-| Packages | pnpm only, with `--frozen-lockfile` in images and pipelines |
-| Dates and durations | UTC, ISO 8601 in REST. A duration carries its unit in its name |
-| Logs | Structured lines on standard output. Never a password, a setup code after use, a session identifier or a player's account checksum |
-
 ## Technologies
 
 The lock files and toolchain files hold the versions. Take the newest stable
@@ -285,7 +238,7 @@ version that the rest supports, never a release candidate.
 | Contracts | buf for gRPC, zod for the web |
 | Web interface | React, Vite, TanStack Query and Router, react-i18next |
 | Look | shadcn/ui on Base UI, not mixed with Radix; Tailwind CSS; Lucide, the only icon library |
-| Checks | ESLint, Prettier, Vitest, Testing Library, Testcontainers, Playwright, axe-core |
+| Checks | ESLint, Prettier, Vitest, Testing Library, Testcontainers, Playwright, axe-core, Lighthouse |
 | Hosting | Docker Compose, Caddy |
 
 ## Not decided yet
