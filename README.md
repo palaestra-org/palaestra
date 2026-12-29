@@ -27,7 +27,7 @@ This is a monorepo. It will hold:
 | `api/`       | the management API                               |
 | `webapp/`    | the web interface                                |
 | `contracts/` | the contracts between the server and the API     |
-| `docs/`      | specifications, architecture and project docs    |
+| `docs/`      | roadmap, architecture, design and brief          |
 | `docker/`    | container images and Compose files               |
 
 ## Contributing
