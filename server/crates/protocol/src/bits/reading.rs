@@ -286,4 +286,191 @@ mod tests {
         assert_eq!(text, Ok(&b"say"[..]));
         assert_eq!(without_a_zero, Err(BitError::Truncated));
     }
+
+    #[test]
+    fn nothing_is_read_from_an_empty_stream() {
+        // Arrange
+        let mut reader = BitReader::new(&[]);
+
+        // Act
+        let bit = reader.bit();
+        let byte = reader.byte();
+        let text = reader.text();
+        let count = reader.count();
+
+        // Assert
+        assert_eq!(bit, Err(BitError::Truncated));
+        assert_eq!(byte, Err(BitError::Truncated));
+        assert_eq!(text, Err(BitError::Truncated));
+        assert_eq!(count, Err(BitError::Truncated));
+    }
+
+    #[test]
+    fn a_value_of_no_bits_takes_nothing() {
+        // Arrange
+        let mut reader = BitReader::new(&[]);
+
+        // Act
+        let bits = reader.bits(0);
+        let mixed = reader.mixed(0);
+        let sign_of_zero = reader.signed(0);
+
+        // Assert
+        assert_eq!(bits, Ok(0));
+        assert_eq!(mixed, Ok(0));
+        assert_eq!(sign_of_zero, Ok(0));
+    }
+
+    #[test]
+    fn one_bit_takes_its_whole_byte() {
+        // Arrange
+        let mut reader = BitReader::new(&[0x01]);
+
+        // Act
+        let bit = reader.bit();
+        let byte = reader.byte();
+
+        // Assert
+        assert_eq!(bit, Ok(true));
+        assert_eq!(byte, Err(BitError::Truncated));
+    }
+
+    #[test]
+    fn a_value_across_two_bytes_is_read_low_bits_first() {
+        // Arrange
+        let mut reader = BitReader::new(&[0xab, 0x0c]);
+
+        // Act
+        let value = reader.bits(12);
+
+        // Assert
+        assert_eq!(value, Ok(0xcab));
+    }
+
+    #[test]
+    fn the_last_bit_of_a_stream_is_read() {
+        // Arrange
+        let mut reader = BitReader::new(&[0x80]);
+
+        // Act
+        let value = reader.bits(8);
+
+        // Assert
+        assert_eq!(value, Ok(0x80));
+    }
+
+    #[test]
+    fn one_bit_past_the_end_is_refused() {
+        // Arrange
+        let mut reader = BitReader::new(&[0x80]);
+
+        // Act
+        let value = reader.bits(9);
+
+        // Assert
+        assert_eq!(value, Err(BitError::Truncated));
+    }
+
+    #[test]
+    fn a_value_of_32_bits_is_read() {
+        // Arrange
+        let bytes = [0x78, 0x56, 0x34, 0x12];
+
+        // Act
+        let bits = BitReader::new(&bytes).bits(32);
+        let mixed = BitReader::new(&bytes).mixed(32);
+
+        // Assert
+        assert_eq!(bits, Ok(0x1234_5678));
+        assert_eq!(mixed, Ok(0x1234_5678));
+    }
+
+    #[test]
+    fn a_value_of_33_bits_is_refused() {
+        // Arrange
+        let bytes = [0; 8];
+
+        // Act
+        let bits = BitReader::new(&bytes).bits(33);
+        let mixed = BitReader::new(&bytes).mixed(33);
+
+        // Assert
+        assert_eq!(bits, Err(BitError::TooLarge));
+        assert_eq!(mixed, Err(BitError::TooLarge));
+    }
+
+    #[test]
+    fn a_number_cut_short_is_refused() {
+        // Act
+        // Each form stops in the middle of its number.
+        let count = BitReader::new(&[0x00]).count();
+        let split = BitReader::new(&[0xff]).split(3);
+        let step = BitReader::new(&[0xfe]).step(3);
+
+        // Assert
+        assert_eq!(count, Err(BitError::Truncated));
+        assert_eq!(split, Err(BitError::Truncated));
+        assert_eq!(step, Err(BitError::Truncated));
+    }
+
+    #[test]
+    fn the_largest_count_is_read() {
+        // Arrange
+        let mut reader = BitReader::new(&[0, 0, 0, 0, 0, 0, 0, 0, 0x01]);
+
+        // Act
+        let number = reader.count();
+
+        // Assert
+        assert_eq!(number, Ok(u32::MAX));
+    }
+
+    #[test]
+    fn a_count_one_past_the_largest_is_refused() {
+        // Arrange
+        let mut reader = BitReader::new(&[0x02, 0, 0, 0, 0, 0, 0, 0, 0x01]);
+
+        // Act
+        let number = reader.count();
+
+        // Assert
+        assert_eq!(number, Err(BitError::TooLarge));
+    }
+
+    #[test]
+    fn an_empty_text_is_only_its_zero() {
+        // Arrange
+        let mut reader = BitReader::new(&[0]);
+
+        // Act
+        let text = reader.text();
+
+        // Assert
+        assert_eq!(text, Ok(&[][..]));
+    }
+
+    #[test]
+    fn no_number_comes_before_the_start_of_a_list() {
+        // Arrange
+        // The short form, 0 further than the start.
+        let mut reader = BitReader::new(&[0]);
+
+        // Act
+        let number = reader.number(10, None);
+
+        // Assert
+        assert_eq!(number, Err(BitError::TooLarge));
+    }
+
+    #[test]
+    fn no_number_follows_the_largest_in_a_list() {
+        // Arrange
+        let mut reader = BitReader::new(&[0x01]);
+
+        // Act
+        let number = reader.number(5, Some(u32::MAX));
+
+        // Assert
+        assert_eq!(number, Err(BitError::TooLarge));
+    }
 }

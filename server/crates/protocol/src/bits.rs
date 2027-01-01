@@ -132,6 +132,24 @@ mod tests {
         })
     }
 
+    #[test]
+    fn the_width_of_a_number_goes_from_0_to_32_bits() {
+        // Act
+        let widths = [width(0), width(1), width(u32::MAX)];
+
+        // Assert
+        assert_eq!(widths, [0, 1, 32]);
+    }
+
+    #[test]
+    fn every_bit_is_set_at_the_largest_length() {
+        // Act
+        let masks = [all_ones(0), all_ones(1), all_ones(32)];
+
+        // Assert
+        assert_eq!(masks, [0, 1, u32::MAX]);
+    }
+
     proptest! {
         #[test]
         fn any_series_of_values_is_read_back(values in prop::collection::vec(value(), 0..100)) {
