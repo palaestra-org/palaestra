@@ -37,9 +37,10 @@ advance.
 - [x] Read the object list and the compiled scripts from the converted files
 - [ ] Count the functions that cannot be decoded. The instructions are not
   described yet
-- [ ] At startup, log the number of scripts, functions and undecoded functions,
-  and the spawn points found. Log counts only, never the text of a script
-- [ ] When a file is missing or damaged, keep running and name it
+- [x] At startup, log the number of scripts and functions, and the spawn points
+  found. Log counts only, never the text of a script
+- [ ] At startup, log the number of undecoded functions
+- [x] When a file is missing or damaged, keep running and name it
 - [ ] With real converted files: no missing script, 0 undecoded functions
 
 ## Next
