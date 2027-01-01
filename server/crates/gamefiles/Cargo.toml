@@ -1,0 +1,7 @@
+[package]
+name = "gamefiles"
+description = "Reading of the converted game files"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
