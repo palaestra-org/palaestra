@@ -31,21 +31,6 @@ Most directories do not exist yet. Create them only when the task needs them.
 - Talk with the user in the language they write in, unless their personal
   rules say otherwise.
 
-## BMad Method
-
-- BMad skills are vendored in `.agents/skills/`, which Codex and OpenCode
-  read, and pinned in `skills-lock.json`. `.claude/skills/` holds one link per
-  skill for Claude Code. Update them with the `bmad` skill (`bmad setup`),
-  never by hand-editing skill files.
-- On Windows, Git may check the links out as text files. Turn on Developer
-  Mode, then run `git config core.symlinks true` and
-  `git checkout -- .claude/skills`.
-- Shared BMad settings live in `_bmad/config.toml`; team overrides in
-  `_bmad/custom/*.toml`. Personal overrides go in `_bmad/custom/*.user.toml`,
-  which is gitignored. Never commit a `*.user.toml` file.
-- BMad writes planning output to `docs/` and test artifacts to
-  `docs/test-artifacts/`.
-
 ## Documents and decisions
 
 | Document | Holds |
@@ -98,7 +83,7 @@ Most directories do not exist yet. Create them only when the task needs them.
   `ci`, `build`, `revert`.
 - Scopes name the area the change touches: `server`, `api`, `webapp`,
   `contracts`, `infra` (Docker, CI/CD, releases, deployment, repository
-  settings) or `tooling` (BMad, agent instructions, dev scripts). Leave the
+  settings) or `tooling` (agent instructions, dev scripts). Leave the
   scope out when a change spans several areas.
 - Subject: lowercase, no trailing period, at most 72 characters.
 - Always write a detailed body: what changed and why, wrapped at 72 columns.
