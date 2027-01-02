@@ -13,8 +13,8 @@ advance.
 - [x] Send times, silence limit, baseline of each update, checksum of the field
   tables
 - [x] Stream of single bits and whole bytes
-- [ ] Merge what is written and not merged yet: the player's input, the content of
-  an update
+- [x] Content of an update: the match, the player and the other players
+- [ ] Merge what is written and not merged yet: the player's input
 - [ ] Receive and send on the network, with one thread that owns the world
 - [ ] Send the opening state that a client needs to appear on the map. Which parts
   it requires is the largest unknown: settle it first. The server generates it and
