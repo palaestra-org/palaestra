@@ -1,12 +1,17 @@
-//! Loading the game files at startup. Every file is invented and written here.
+//! Loading the files of a match. Every file is invented and written here.
 
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use server::game_files::{GameFiles, load};
+use server::match_files::{FREE_FOR_ALL, MatchFiles, Mode, load};
 
+const MAP: &str = "mp_nuketown_2020";
+const INVENTED_MODE: Mode = Mode {
+    name: "invented",
+    spawn_class: "mp_invented_spawn",
+};
 const OBJECT_LIST: &str = "maps/mp_nuketown_2020/map.ents";
 const MODE_SCRIPT: &str = "scripts/maps/mp/gametypes/dm.gsc";
 const MAP_SCRIPT: &str = "scripts/maps/mp/mp_nuketown_2020.gsc";
@@ -104,15 +109,24 @@ impl Write for Output {
     }
 }
 
+/// Loads a free-for-all on Nuketown, and returns what was logged.
+fn load_and_log(folder: Option<&Path>) -> (Option<MatchFiles>, Vec<String>) {
+    load_match_and_log(folder, MAP, &FREE_FOR_ALL)
+}
+
 /// Loads, and returns what was logged: each line without its time.
-fn load_and_log(folder: Option<&Path>) -> (Option<GameFiles>, Vec<String>) {
+fn load_match_and_log(
+    folder: Option<&Path>,
+    map: &str,
+    mode: &Mode,
+) -> (Option<MatchFiles>, Vec<String>) {
     let output = Output::default();
     let writer = output.clone();
     let subscriber = tracing_subscriber::fmt()
         .with_target(false)
         .with_writer(move || writer.clone())
         .finish();
-    let loaded = tracing::subscriber::with_default(subscriber, || load(folder));
+    let loaded = tracing::subscriber::with_default(subscriber, || load(folder, map, mode));
     let text = String::from_utf8(output.0.lock().unwrap().clone()).unwrap();
     let lines = text
         .lines()
@@ -137,6 +151,86 @@ fn good_files_are_kept_and_counted() {
     assert_eq!(loaded.scripts.script_count(), 3);
     assert_eq!(loaded.map_objects.len(), 3);
     assert_eq!(lines, [SCRIPTS_READ, MAP_READ]);
+}
+
+#[test]
+fn another_map_and_another_mode_are_read_from_their_own_files() {
+    // Arrange
+    let folder = empty_folder("load_other_match");
+    write(
+        &folder,
+        "maps/mp_other/map.ents",
+        "{\n\"classname\" \"worldspawn\"\n}\n\
+         {\n\"classname\" \"mp_dm_spawn\"\n}\n\
+         {\n\"classname\" \"mp_dm_spawn\"\n}\n\
+         {\n\"classname\" \"mp_invented_spawn\"\n}\n",
+    );
+    write(
+        &folder,
+        "scripts/maps/mp/gametypes/invented.gsc",
+        script(4, &[]),
+    );
+    write(&folder, "scripts/maps/mp/mp_other.gsc", script(1, &[]));
+
+    // Act
+    let (loaded, lines) = load_match_and_log(Some(&folder), "mp_other", &INVENTED_MODE);
+
+    // Assert
+    assert!(loaded.is_some(), "{lines:?}");
+    assert_eq!(
+        lines,
+        [
+            "INFO scripts read scripts=2 functions=5",
+            "INFO map read map=\"mp_other\" objects=4 spawn_points=1",
+        ]
+    );
+}
+
+#[test]
+fn a_missing_spawn_point_is_reported_with_the_map_and_class_of_the_match() {
+    // Arrange
+    let folder = empty_folder("load_other_no_spawn");
+    // Its spawn points are those of another mode.
+    write(&folder, "maps/mp_other/map.ents", OBJECTS);
+    write(
+        &folder,
+        "scripts/maps/mp/gametypes/invented.gsc",
+        script(1, &[]),
+    );
+    write(&folder, "scripts/maps/mp/mp_other.gsc", script(1, &[]));
+
+    // Act
+    let (loaded, lines) = load_match_and_log(Some(&folder), "mp_other", &INVENTED_MODE);
+
+    // Assert
+    assert!(loaded.is_none());
+    assert_eq!(
+        lines[1..],
+        [
+            "INFO map read map=\"mp_other\" objects=3 spawn_points=0",
+            "ERROR no spawn point map=\"mp_other\" classname=\"mp_invented_spawn\"",
+        ]
+    );
+}
+
+#[test]
+fn a_map_name_that_leads_out_of_the_folder_is_refused() {
+    // Arrange
+    let folder = good_folder("load_map_outside");
+
+    // Act
+    let (loaded, lines) =
+        load_match_and_log(Some(&folder), "../maps/mp_nuketown_2020", &FREE_FOR_ALL);
+
+    // Assert
+    assert!(loaded.is_none());
+    assert_eq!(
+        lines,
+        [
+            "ERROR invalid script name \"maps/mp/../maps/mp_nuketown_2020.gsc\"",
+            "ERROR invalid map name \"../maps/mp_nuketown_2020\"",
+        ]
+    );
 }
 
 #[test]
