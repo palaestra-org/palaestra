@@ -10,6 +10,8 @@
 
 use std::fmt;
 
+use crate::bytes::{CutShort, take};
+
 /// The largest sequence number that fits. What follows it is not described.
 pub const MAX_SEQUENCE: u32 = 0x0fff_ffff;
 
@@ -91,6 +93,12 @@ pub enum PacketError {
     TooLarge,
     /// A piece of another message than the one being joined.
     OtherMessage,
+}
+
+impl From<CutShort> for PacketError {
+    fn from(_: CutShort) -> Self {
+        Self::Truncated
+    }
 }
 
 impl fmt::Display for PacketError {
@@ -190,13 +198,6 @@ fn read_whole_message_header(mut datagram: &[u8]) -> Result<(u32, &[u8]), Packet
         WHOLE_MESSAGE => Ok((header & MAX_SEQUENCE, datagram)),
         flags => Err(PacketError::Flags(flags)),
     }
-}
-
-/// Takes the next `N` bytes.
-pub(crate) fn take<const N: usize>(bytes: &mut &[u8]) -> Result<[u8; N], PacketError> {
-    let (field, rest) = bytes.split_first_chunk().ok_or(PacketError::Truncated)?;
-    *bytes = rest;
-    Ok(*field)
 }
 
 #[cfg(test)]

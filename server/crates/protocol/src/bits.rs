@@ -8,6 +8,8 @@
 
 use std::fmt;
 
+use crate::bytes::CutShort;
+
 mod reading;
 mod writing;
 
@@ -21,6 +23,12 @@ pub enum BitError {
     Truncated,
     /// A number that does not fit in 32 bits.
     TooLarge,
+}
+
+impl From<CutShort> for BitError {
+    fn from(_: CutShort) -> Self {
+        Self::Truncated
+    }
 }
 
 impl fmt::Display for BitError {

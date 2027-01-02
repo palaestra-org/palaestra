@@ -1,6 +1,7 @@
 //! Reading a stream.
 
 use super::{BitError, LONG_LIST, NEAR, all_ones};
+use crate::bytes::take;
 
 /// Reads a stream. Its `Debug` is not derived, since the bytes may hold what a
 /// player typed.
@@ -32,9 +33,7 @@ impl<'a> BitReader<'a> {
     }
 
     pub fn array<const N: usize>(&mut self) -> Result<[u8; N], BitError> {
-        let (bytes, rest) = self.rest.split_first_chunk().ok_or(BitError::Truncated)?;
-        self.rest = rest;
-        Ok(*bytes)
+        Ok(take(&mut self.rest)?)
     }
 
     pub fn byte(&mut self) -> Result<u8, BitError> {

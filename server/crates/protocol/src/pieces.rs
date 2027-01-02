@@ -12,7 +12,8 @@
 //!
 //! [`ServerMessage::to_bytes`]: crate::packet::ServerMessage::to_bytes
 
-use crate::packet::{Body, MAX_SEQUENCE, PacketError, header, take};
+use crate::bytes::take;
+use crate::packet::{Body, MAX_SEQUENCE, PacketError, header};
 
 /// The data of a full piece.
 pub const PIECE_SIZE: usize = 1_232;

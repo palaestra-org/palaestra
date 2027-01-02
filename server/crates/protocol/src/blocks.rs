@@ -7,6 +7,8 @@
 
 use std::fmt;
 
+use crate::bytes::{CutShort, take};
+
 const COMMAND: u8 = 0x0a;
 const UPDATE: u8 = 0x0c;
 const END: u8 = 0x0e;
@@ -58,6 +60,12 @@ pub enum BlockError {
     Unknown(u8),
     /// A command text that holds a zero, which would cut it.
     ZeroInText,
+}
+
+impl From<CutShort> for BlockError {
+    fn from(_: CutShort) -> Self {
+        Self::Truncated
+    }
 }
 
 impl fmt::Display for BlockError {
@@ -120,13 +128,6 @@ impl<'a> Block<'a> {
         }
         Ok(())
     }
-}
-
-/// Takes the next `N` bytes.
-fn take<const N: usize>(bytes: &mut &[u8]) -> Result<[u8; N], BlockError> {
-    let (field, rest) = bytes.split_first_chunk().ok_or(BlockError::Truncated)?;
-    *bytes = rest;
-    Ok(*field)
 }
 
 #[cfg(test)]
