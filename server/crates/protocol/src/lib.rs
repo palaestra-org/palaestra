@@ -7,6 +7,7 @@ mod bytes;
 pub mod compression;
 pub mod connection;
 pub mod field_tables;
+pub mod input;
 mod numbered;
 pub mod packet;
 pub mod pieces;
