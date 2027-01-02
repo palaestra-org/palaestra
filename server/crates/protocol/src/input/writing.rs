@@ -2,13 +2,16 @@
 
 use super::{
     AFTER_INPUTS, BUTTON_15, BUTTON_31, BUTTON_44, COMMAND, ClientBlock, END, INPUTS,
-    INPUTS_WITHOUT_UPDATE, Input, InputError, KIND_LENGTH, MAX_INPUTS, OPTIONAL_AFTER_INPUTS,
-    WEAPON, resting,
+    INPUTS_WITHOUT_UPDATE, Input, InputError, KIND_LENGTH, MAX_BLOCKS, MAX_INPUTS,
+    OPTIONAL_AFTER_INPUTS, WEAPON, resting,
 };
 use crate::bits::{BitWriter, all_ones};
 
 /// The body that holds these blocks.
 pub fn write(blocks: &[ClientBlock<'_>], key: u32, view: [u16; 3]) -> Result<Vec<u8>, InputError> {
+    if blocks.len() > MAX_BLOCKS {
+        return Err(InputError::TooManyBlocks);
+    }
     let mut writer = BitWriter::new();
     for block in blocks {
         match block {
@@ -53,6 +56,7 @@ fn write_inputs(
         write_input(writer, key, previous, input)?;
         previous = input;
     }
+    // Assumption: zeros do for these values, whose meaning is unknown.
     writer.bytes(&[0; 4 * AFTER_INPUTS]);
     for _ in OPTIONAL_AFTER_INPUTS {
         writer.bit(false);
@@ -75,6 +79,8 @@ fn write_input(
         || unsent_44
         || weapons.iter().any(|weapon| weapon >> WEAPON != 0)
         || input.unknown_10_bits >> 10 != 0
+        || input.forward == i8::MIN
+        || input.right == i8::MIN
     {
         return Err(InputError::Unwritable);
     }
@@ -116,6 +122,17 @@ fn write_input(
     if !long {
         hidden.key = timed;
     }
+    write_moves(&mut hidden, previous, input);
+    if long {
+        hidden.key = timed;
+        // `short` is the input as it stands now, button 31 included.
+        write_the_rest(&mut hidden, short, input);
+    }
+    Ok(())
+}
+
+/// The values that both forms of an input carry.
+fn write_moves(hidden: &mut Hiding<'_>, previous: Input, input: Input) {
     hidden.value(1, u32::from(input.buttons & BUTTON_31 != 0));
     hidden.short(previous.pitch, input.pitch);
     hidden.short(previous.yaw, input.yaw);
@@ -134,16 +151,16 @@ fn write_input(
     {
         hidden.short(old, new);
     }
-    if !long {
-        return Ok(());
-    }
+}
 
-    hidden.key = timed;
+/// The values that only the long form carries. `previous` is the input as it
+/// stands once the values of both forms are written.
+fn write_the_rest(hidden: &mut Hiding<'_>, previous: Input, input: Input) {
     hidden.short(previous.roll, input.roll);
-    hidden.optional(32, short.buttons as u32, input.buttons as u32);
+    hidden.optional(32, previous.buttons as u32, input.buttons as u32);
     hidden.optional(
         32,
-        (short.buttons >> 32) as u32,
+        (previous.buttons >> 32) as u32,
         (input.buttons >> 32) as u32,
     );
     hidden.optional(WEAPON, previous.weapon, input.weapon);
@@ -168,7 +185,6 @@ fn write_input(
         let old = previous.unknown_with_button_44;
         hidden.optional(16, old.into(), input.unknown_with_button_44.into());
     }
-    Ok(())
 }
 
 /// Writes values hidden with a key: an optional one is sent when it changes.
@@ -301,6 +317,14 @@ mod tests {
                 unknown_10_bits: 1 << 10,
                 ..resting()
             },
+            Input {
+                forward: -128,
+                ..resting()
+            },
+            Input {
+                right: -128,
+                ..resting()
+            },
         ];
         for input in cases {
             // Arrange
@@ -326,6 +350,36 @@ mod tests {
             // Assert
             assert_eq!(result, Err(InputError::InputCount(count)));
         }
+    }
+
+    #[test]
+    fn a_body_of_256_blocks_is_written() {
+        // Arrange
+        let command = ClientBlock::Command {
+            number: 0,
+            text: b"",
+        };
+
+        // Act
+        let result = write(&vec![command; 256], KEY, VIEW);
+
+        // Assert
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn a_body_of_257_blocks_is_not_written() {
+        // Arrange
+        let command = ClientBlock::Command {
+            number: 0,
+            text: b"",
+        };
+
+        // Act
+        let result = write(&vec![command; 257], KEY, VIEW);
+
+        // Assert
+        assert_eq!(result, Err(InputError::TooManyBlocks));
     }
 
     #[test]

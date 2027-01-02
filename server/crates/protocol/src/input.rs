@@ -18,19 +18,29 @@ mod writing;
 pub use reading::read;
 pub use writing::write;
 
+/// The most blocks a body can hold, the end aside, so that a small message
+/// cannot fill the memory. Assumption: no client sends that many; the real
+/// limit is not known.
+pub const MAX_BLOCKS: usize = 256;
+
 /// The most inputs a block can hold.
 pub const MAX_INPUTS: usize = 32;
 
 /// What the controls of a player hold at one time.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+///
+/// Its `Debug` shows the time only, since no log may hold what a player does.
+/// The unit tests of this crate print every value, to make a failure readable.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[cfg_attr(test, derive(Debug))]
 pub struct Input {
     /// In milliseconds.
     pub time: u32,
     pub pitch: u16,
     pub yaw: u16,
     pub roll: u16,
-    /// From -127 to 127.
+    /// From -127 to 127: -128 is read as -127, and is not written.
     pub forward: i8,
+    /// As `forward`.
     pub right: i8,
     /// Buttons 0 to 63, one bit each.
     pub buttons: u64,
@@ -39,12 +49,23 @@ pub struct Input {
     pub third_weapon: u32,
     pub unknown_bytes: [u8; 2],
     pub unknown_shorts: [u16; 3],
-    /// Only changes while button 15 is on.
+    /// Sent only while button 15 is on. Assumption: it keeps its value while
+    /// the button is off.
     pub unknown_with_button_15: [u8; 3],
     pub unknown_10_bits: u16,
     pub unknown_8_bits: u8,
-    /// Only changes while button 44 is on.
+    /// Sent only while button 44 is on. Assumption: it keeps its value while
+    /// the button is off.
     pub unknown_with_button_44: u16,
+}
+
+#[cfg(not(test))]
+impl fmt::Debug for Input {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Input")
+            .field("time", &self.time)
+            .finish_non_exhaustive()
+    }
 }
 
 /// A block of a client body. Its `Debug` leaves out the text of a command.
@@ -89,6 +110,8 @@ pub enum InputError {
     UnknownBlock(u32),
     /// A block of no input, or of more than [`MAX_INPUTS`].
     InputCount(usize),
+    /// More than [`MAX_BLOCKS`] blocks in one body.
+    TooManyBlocks,
     /// A value that the layout cannot carry.
     Unwritable,
 }
@@ -99,6 +122,7 @@ impl fmt::Display for InputError {
             Self::Stream(error) => error.fmt(f),
             Self::UnknownBlock(kind) => write!(f, "unknown block {kind} from a client"),
             Self::InputCount(count) => write!(f, "a block of {count} inputs"),
+            Self::TooManyBlocks => f.write_str("too many blocks in a client body"),
             Self::Unwritable => f.write_str("a value that a client body cannot carry"),
         }
     }
@@ -211,12 +235,13 @@ mod tests {
     }
 
     fn input() -> impl Strategy<Value = Input> {
-        let angles = any::<(u32, u16, u16, u16, i8, i8)>();
+        let moves = -127..=127_i8;
+        let angles = (any::<(u32, u16, u16, u16)>(), moves.clone(), moves);
         let buttons = prop_oneof![Just(0_u64), Just(1 << 31), any::<u64>()];
         let weapons = [0..1_u32 << 26, 0..1 << 26, 0..1 << 26];
         let unknown = any::<([u8; 2], [u16; 3], [u8; 3], u16, u8, u16)>();
         (angles, buttons, weapons, unknown).prop_map(
-            |((time, pitch, yaw, roll, forward, right), buttons, weapons, unknown)| Input {
+            |(((time, pitch, yaw, roll), forward, right), buttons, weapons, unknown)| Input {
                 time,
                 pitch,
                 yaw,
@@ -238,7 +263,7 @@ mod tests {
     }
 
     /// Inputs where a value behind a button changes only while it is on, and
-    /// where many values stay the same, as they do in a game.
+    /// where many values stay the same.
     fn inputs() -> impl Strategy<Value = Vec<Input>> {
         let change = (input(), any::<u16>(), 0..400_u32);
         prop::collection::vec(change, 1..=MAX_INPUTS).prop_map(|changes| {

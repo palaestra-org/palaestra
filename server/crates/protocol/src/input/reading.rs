@@ -2,29 +2,36 @@
 
 use super::{
     AFTER_INPUTS, BUTTON_15, BUTTON_31, BUTTON_44, COMMAND, ClientBlock, END, INPUTS,
-    INPUTS_WITHOUT_UPDATE, Input, InputError, KIND_LENGTH, MAX_INPUTS, OPTIONAL_AFTER_INPUTS,
-    WEAPON, resting,
+    INPUTS_WITHOUT_UPDATE, Input, InputError, KIND_LENGTH, MAX_BLOCKS, MAX_INPUTS,
+    OPTIONAL_AFTER_INPUTS, WEAPON, resting,
 };
 use crate::bits::{BitError, BitReader, all_ones};
 
-/// Reads the blocks of a body, up to its end block. `view` is where the player
-/// state looks: pitch, yaw and roll.
+/// Reads the blocks of a body, up to its end block: what follows it is
+/// ignored. `view` is the view angles of the player state less its view
+/// offset: pitch, yaw and roll.
 pub fn read(body: &[u8], key: u32, view: [u16; 3]) -> Result<Vec<ClientBlock<'_>>, InputError> {
     let mut reader = BitReader::new(body);
     let mut blocks = Vec::new();
     loop {
-        match reader.bits(KIND_LENGTH)? {
-            COMMAND => blocks.push(ClientBlock::Command {
+        let kind = reader.bits(KIND_LENGTH)?;
+        if kind == END {
+            return Ok(blocks);
+        }
+        if blocks.len() == MAX_BLOCKS {
+            return Err(InputError::TooManyBlocks);
+        }
+        blocks.push(match kind {
+            COMMAND => ClientBlock::Command {
                 number: reader.u32()?,
                 text: reader.text()?,
-            }),
-            kind @ (INPUTS | INPUTS_WITHOUT_UPDATE) => blocks.push(ClientBlock::Inputs {
+            },
+            INPUTS | INPUTS_WITHOUT_UPDATE => ClientBlock::Inputs {
                 from_update: kind == INPUTS,
                 inputs: read_inputs(&mut reader, key, resting(view))?,
-            }),
-            END => return Ok(blocks),
-            kind => return Err(InputError::UnknownBlock(kind)),
-        }
+            },
+            _ => return Err(InputError::UnknownBlock(kind)),
+        });
     }
 }
 
@@ -73,6 +80,17 @@ fn read_input(reader: &mut BitReader<'_>, key: u32, previous: Input) -> Result<I
     if !long {
         hidden.key = timed;
     }
+    read_moves(&mut hidden, &mut input)?;
+    if long {
+        hidden.key = timed;
+        read_the_rest(&mut hidden, &mut input)?;
+    }
+    Ok(input)
+}
+
+/// The values that both forms of an input carry.
+fn read_moves(hidden: &mut Hidden<'_, '_>, input: &mut Input) -> Result<(), BitError> {
+    // Assumption: in the short form, buttons 32 to 63 keep their value too.
     let button_31 = u64::from(hidden.value(1)?) << 31;
     input.buttons = input.buttons & !BUTTON_31 | button_31;
     hidden.short(&mut input.pitch)?;
@@ -80,7 +98,8 @@ fn read_input(reader: &mut BitReader<'_>, key: u32, previous: Input) -> Result<I
     for axis in [&mut input.forward, &mut input.right] {
         let mut byte = axis.cast_unsigned();
         hidden.byte(&mut byte)?;
-        *axis = byte.cast_signed();
+        // The range stops at -127: -128 counts as -127.
+        *axis = byte.cast_signed().max(-127);
     }
     for byte in &mut input.unknown_bytes {
         hidden.byte(byte)?;
@@ -88,11 +107,11 @@ fn read_input(reader: &mut BitReader<'_>, key: u32, previous: Input) -> Result<I
     for short in &mut input.unknown_shorts {
         hidden.short(short)?;
     }
-    if !long {
-        return Ok(input);
-    }
+    Ok(())
+}
 
-    hidden.key = timed;
+/// The values that only the long form carries.
+fn read_the_rest(hidden: &mut Hidden<'_, '_>, input: &mut Input) -> Result<(), BitError> {
     hidden.short(&mut input.roll)?;
     let mut low = input.buttons as u32;
     let mut high = (input.buttons >> 32) as u32;
@@ -121,7 +140,7 @@ fn read_input(reader: &mut BitReader<'_>, key: u32, previous: Input) -> Result<I
         hidden.optional(16, &mut value)?;
         input.unknown_with_button_44 = value as u16;
     }
-    Ok(input)
+    Ok(())
 }
 
 /// Reads values hidden with a key. An optional one is a bit, then the value if
@@ -272,6 +291,90 @@ mod tests {
             // Assert
             assert_eq!(found, Ok(one_block(vec![resting()])));
         }
+    }
+
+    #[test]
+    fn a_move_of_minus_128_is_read_as_minus_127() {
+        // Arrange
+        let bytes = written(|w| {
+            w.bits(3, 0);
+            w.bytes(&[1]);
+            w.bit(true);
+            w.bytes(&[0]);
+            w.bits(1, 1 ^ KEY);
+            w.bits(1, KEY); // short form
+            w.bits(1, KEY); // button 31, off
+            w.bit(false); // pitch
+            w.bit(false); // yaw
+            for _ in ["forward", "right"] {
+                w.bit(true);
+                w.bytes(&[0x80 ^ KEY as u8]);
+            }
+            for _ in 0..5 {
+                w.bit(false);
+            }
+            end(w);
+        });
+        let input = Input {
+            forward: -127,
+            right: -127,
+            ..resting()
+        };
+
+        // Act
+        let found = read(&bytes, KEY, VIEW);
+
+        // Assert
+        assert_eq!(found, Ok(one_block(vec![input])));
+    }
+
+    /// A body of `count` commands of no text.
+    fn commands(count: u32) -> Vec<u8> {
+        written(|w| {
+            for number in 0..count {
+                w.bits(3, 2);
+                w.bytes(&number.to_le_bytes());
+                w.bytes(&[0]);
+            }
+            w.bits(3, 3);
+        })
+    }
+
+    #[test]
+    fn a_body_of_256_blocks_is_read() {
+        // Arrange
+        let bytes = commands(256);
+
+        // Act
+        let found = read(&bytes, KEY, VIEW);
+
+        // Assert
+        assert_eq!(found.map(|blocks| blocks.len()), Ok(256));
+    }
+
+    #[test]
+    fn a_body_of_257_blocks_is_refused() {
+        // Arrange
+        let bytes = commands(257);
+
+        // Act
+        let result = read(&bytes, KEY, VIEW);
+
+        // Assert
+        assert_eq!(result, Err(InputError::TooManyBlocks));
+    }
+
+    #[test]
+    fn what_follows_the_end_block_is_ignored() {
+        // Arrange
+        let (blocks, mut bytes) = a_command();
+        bytes.extend([0xff, 0xff]);
+
+        // Act
+        let found = read(&bytes, KEY, VIEW);
+
+        // Assert
+        assert_eq!(found, Ok(blocks));
     }
 
     #[test]
