@@ -128,6 +128,18 @@ mod tests {
     use crate::bits::written;
 
     #[test]
+    fn a_negative_number_is_written_with_a_sign_bit_of_1() {
+        // Act
+        let bytes = written(|w| {
+            w.signed(5);
+            w.signed(-5);
+        });
+
+        // Assert
+        assert_eq!(bytes, [0b10]);
+    }
+
+    #[test]
     fn nothing_written_gives_no_byte() {
         // Act
         // A value of no bits, and the sign of zero.

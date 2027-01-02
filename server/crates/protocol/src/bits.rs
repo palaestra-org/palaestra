@@ -42,11 +42,6 @@ impl fmt::Display for BitError {
 
 impl std::error::Error for BitError {}
 
-/// The number of bits needed to write `n`: 0 for 0.
-pub fn width(n: u32) -> u32 {
-    u32::BITS - n.leading_zeros()
-}
-
 /// The length of the numbers that have a short form for a near one.
 const LONG_LIST: u32 = 10;
 
@@ -85,7 +80,7 @@ mod tests {
         Number(u32, Option<u32>, u32),
     }
 
-    /// The `length` lowest bits of `value`.
+    /// The `length` highest bits of `value`, as a number of `length` bits.
     fn low(length: u32, value: u32) -> u32 {
         value.checked_shr(u32::BITS - length).unwrap_or(0)
     }
@@ -138,15 +133,6 @@ mod tests {
             Value::Step(k, _) => Value::Step(k, reader.step(k)?),
             Value::Number(n, last, _) => Value::Number(n, last, reader.number(n, last)?),
         })
-    }
-
-    #[test]
-    fn the_width_of_a_number_goes_from_0_to_32_bits() {
-        // Act
-        let widths = [width(0), width(1), width(u32::MAX)];
-
-        // Assert
-        assert_eq!(widths, [0, 1, 32]);
     }
 
     #[test]
