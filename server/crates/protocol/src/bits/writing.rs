@@ -36,6 +36,7 @@ impl BitWriter {
         self.bytes.extend_from_slice(bytes);
     }
 
+    /// `length` bits, lowest first; a length above 32 is taken as 32.
     pub fn bits(&mut self, length: u32, value: u32) {
         for position in 0..length.min(u32::BITS) {
             self.bit(value >> position & 1 != 0);
@@ -125,6 +126,105 @@ impl BitWriter {
 #[cfg(test)]
 mod tests {
     use crate::bits::written;
+
+    #[test]
+    fn a_negative_number_is_written_with_a_sign_bit_of_1() {
+        // Act
+        let bytes = written(|w| {
+            w.signed(5);
+            w.signed(-5);
+        });
+
+        // Assert
+        assert_eq!(bytes, [0b10]);
+    }
+
+    #[test]
+    fn nothing_written_gives_no_byte() {
+        // Act
+        // A value of no bits, and the sign of zero.
+        let bytes = written(|w| {
+            w.bits(0, 1);
+            w.mixed(0, 1);
+            w.signed(0);
+        });
+
+        // Assert
+        assert!(bytes.is_empty());
+    }
+
+    #[test]
+    fn one_bit_takes_a_whole_byte() {
+        // Act
+        let bytes = written(|w| w.bit(true));
+
+        // Assert
+        assert_eq!(bytes, [0x01]);
+    }
+
+    #[test]
+    fn a_value_across_two_bytes_is_written_low_bits_first() {
+        // Act
+        let bytes = written(|w| w.bits(12, 0xcab));
+
+        // Assert
+        assert_eq!(bytes, [0xab, 0x0c]);
+    }
+
+    #[test]
+    fn a_value_of_32_bits_is_written() {
+        // Act
+        let bits = written(|w| w.bits(32, 0x1234_5678));
+        let mixed = written(|w| w.mixed(32, 0x1234_5678));
+
+        // Assert
+        assert_eq!(bits, [0x78, 0x56, 0x34, 0x12]);
+        assert_eq!(mixed, [0x78, 0x56, 0x34, 0x12]);
+    }
+
+    #[test]
+    fn a_length_past_32_is_written_as_32() {
+        // Act
+        let bits = written(|w| w.bits(33, u32::MAX));
+        let mixed = written(|w| w.mixed(40, 0x1234_5678));
+
+        // Assert
+        assert_eq!(bits, [0xff; 4]);
+        assert_eq!(mixed, [0x78, 0x56, 0x34, 0x12]);
+    }
+
+    #[test]
+    fn the_largest_count_is_written() {
+        // Act
+        let bytes = written(|w| w.count(u32::MAX));
+
+        // Assert
+        assert_eq!(bytes, [0, 0, 0, 0, 0, 0, 0, 0, 0x01]);
+    }
+
+    #[test]
+    fn a_full_group_of_a_step_is_followed_by_an_empty_one() {
+        // Act
+        // 0, then 7 and 0. A bit after them shows where they end.
+        let bytes = written(|w| {
+            w.step(3, 8);
+            w.bit(true);
+        });
+
+        // Assert
+        assert_eq!(bytes, [0b1000_1110]);
+    }
+
+    #[test]
+    fn the_short_form_of_a_list_goes_up_to_15_further() {
+        // Act
+        let fifteen = written(|w| w.number(10, Some(0), 15));
+        let sixteen = written(|w| w.number(10, Some(0), 16));
+
+        // Assert
+        assert_eq!(fifteen, [0b11_1100]);
+        assert_eq!(sixteen, [0x42, 0x00]);
+    }
 
     #[test]
     fn whole_bytes_leave_the_bit_byte_open() {

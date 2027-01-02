@@ -8,6 +8,8 @@
 
 use std::fmt;
 
+use crate::bytes::CutShort;
+
 mod reading;
 mod writing;
 
@@ -23,6 +25,12 @@ pub enum BitError {
     TooLarge,
 }
 
+impl From<CutShort> for BitError {
+    fn from(_: CutShort) -> Self {
+        Self::Truncated
+    }
+}
+
 impl fmt::Display for BitError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -33,11 +41,6 @@ impl fmt::Display for BitError {
 }
 
 impl std::error::Error for BitError {}
-
-/// The number of bits needed to write `n`: 0 for 0.
-pub fn width(n: u32) -> u32 {
-    u32::BITS - n.leading_zeros()
-}
 
 /// The length of the numbers that have a short form for a near one.
 const LONG_LIST: u32 = 10;
@@ -77,7 +80,7 @@ mod tests {
         Number(u32, Option<u32>, u32),
     }
 
-    /// The `length` lowest bits of `value`.
+    /// The `length` highest bits of `value`, as a number of `length` bits.
     fn low(length: u32, value: u32) -> u32 {
         value.checked_shr(u32::BITS - length).unwrap_or(0)
     }
@@ -130,6 +133,15 @@ mod tests {
             Value::Step(k, _) => Value::Step(k, reader.step(k)?),
             Value::Number(n, last, _) => Value::Number(n, last, reader.number(n, last)?),
         })
+    }
+
+    #[test]
+    fn every_bit_is_set_at_the_largest_length() {
+        // Act
+        let masks = [all_ones(0), all_ones(1), all_ones(32)];
+
+        // Assert
+        assert_eq!(masks, [0, 1, u32::MAX]);
     }
 
     proptest! {

@@ -27,7 +27,7 @@ This is a monorepo. It will hold:
 | `api/`       | the management API                               |
 | `webapp/`    | the web interface                                |
 | `contracts/` | the contracts between the server and the API     |
-| `docs/`      | specifications, architecture and project docs    |
+| `docs/`      | roadmap, architecture, design and brief          |
 | `docker/`    | container images and Compose files               |
 
 ## Contributing
@@ -41,10 +41,10 @@ The server needs Rust, installed with [rustup](https://rustup.rs), and a C
 compiler such as GCC on Linux. Run its tests with `cargo test` in `server/`. They
 need no game file and no other service.
 
-The maintainers plan with the BMad Method, which is why the repository holds its
-files. We recommend its quick flow (`bmad-build`) for anything beyond a small
-fix: it plans, builds, reviews and checks the change. It is not required. With or
-without it, fill in the pull request template: it is the record of your change.
+Before you start, read the [roadmap](docs/roadmap.md) for what we want, the
+[architecture](docs/architecture/architecture.md) for the decisions taken, and
+[code and tests](docs/architecture/code-and-tests.md) for how we work. Fill in
+the pull request template: it is the record of your change.
 
 To report a security issue, see [SECURITY.md](https://github.com/palaestra-org/.github/blob/main/SECURITY.md).
 

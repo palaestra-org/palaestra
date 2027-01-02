@@ -1,6 +1,7 @@
 //! Reading a stream.
 
 use super::{BitError, LONG_LIST, NEAR, all_ones};
+use crate::bytes::take;
 
 /// Reads a stream. Its `Debug` is not derived, since the bytes may hold what a
 /// player typed.
@@ -32,9 +33,7 @@ impl<'a> BitReader<'a> {
     }
 
     pub fn array<const N: usize>(&mut self) -> Result<[u8; N], BitError> {
-        let (bytes, rest) = self.rest.split_first_chunk().ok_or(BitError::Truncated)?;
-        self.rest = rest;
-        Ok(*bytes)
+        Ok(take(&mut self.rest)?)
     }
 
     pub fn byte(&mut self) -> Result<u8, BitError> {
@@ -144,6 +143,10 @@ impl<'a> BitReader<'a> {
     }
 
     /// The next number of a rising list; `last` is `None` at its start.
+    ///
+    /// Neither the limit of `length` nor the order is checked here: the number
+    /// can be 2^`length` or more, and it can repeat `last` or be below it. The
+    /// caller checks both.
     pub fn number(&mut self, length: u32, last: Option<u32>) -> Result<u32, BitError> {
         let next = last.map_or(Some(0), |last| last.checked_add(1));
         if self.bit()? {
@@ -160,130 +163,4 @@ impl<'a> BitReader<'a> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bits_and_whole_bytes_are_read_from_the_same_stream() {
-        // Arrange
-        let mut reader = BitReader::new(&[0b11, 1, 2, 3, 4]);
-
-        // Act
-        let first = reader.bit();
-        let number = reader.u32();
-        let second = reader.bit();
-        let past_the_end = reader.byte();
-
-        // Assert
-        assert_eq!(first, Ok(true));
-        assert_eq!(number, Ok(0x0403_0201));
-        assert_eq!(second, Ok(true));
-        assert_eq!(past_the_end, Err(BitError::Truncated));
-    }
-
-    #[test]
-    fn mixed_reads_the_low_bits_first_then_whole_bytes() {
-        // Arrange
-        let mut reader = BitReader::new(&[0x03, 0xa9]);
-
-        // Act
-        let number = reader.mixed(10);
-
-        // Assert
-        assert_eq!(number, Ok(0x2a7));
-    }
-
-    #[test]
-    fn a_count_is_read_as_worked_out_by_hand() {
-        // Arrange
-        let mut reader = BitReader::new(&[0b1_1000]);
-
-        // Act
-        let number = reader.count();
-
-        // Assert
-        assert_eq!(number, Ok(5));
-    }
-
-    #[test]
-    fn a_split_is_read_as_worked_out_by_hand() {
-        // Arrange
-        let mut reader = BitReader::new(&[0b0_1101]);
-
-        // Act
-        let number = reader.split(3);
-
-        // Assert
-        assert_eq!(number, Ok(11));
-    }
-
-    #[test]
-    fn a_step_is_read_as_worked_out_by_hand() {
-        // Arrange
-        let mut reader = BitReader::new(&[0b010_1110]);
-
-        // Act
-        let number = reader.step(3);
-
-        // Assert
-        assert_eq!(number, Ok(10));
-    }
-
-    #[test]
-    fn a_first_group_of_0_also_means_1() {
-        // Arrange
-        let mut reader = BitReader::new(&[0]);
-
-        // Act
-        let number = reader.step(3);
-
-        // Assert
-        assert_eq!(number, Ok(1));
-    }
-
-    #[test]
-    fn the_number_of_a_rising_list_is_read_from_its_forms() {
-        // Arrange
-        let mut further = BitReader::new(&[0b01_0100]);
-        let mut any = BitReader::new(&[0xfe, 0x0f]);
-
-        // Act
-        let five = further.number(10, Some(0));
-        let largest = any.number(10, Some(5));
-
-        // Assert
-        assert_eq!(five, Ok(5));
-        assert_eq!(largest, Ok(1023));
-    }
-
-    #[test]
-    fn a_number_that_does_not_fit_is_refused() {
-        // Arrange
-        // A count of more than 32 value bits, and 40 ones on a split of 31.
-        let mut count = [0xaa; 11];
-        count[0] = 0;
-        let split = [0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0];
-
-        // Act
-        let counted = BitReader::new(&count).count();
-        let splitted = BitReader::new(&split).split(31);
-
-        // Assert
-        assert_eq!(counted, Err(BitError::TooLarge));
-        assert_eq!(splitted, Err(BitError::TooLarge));
-    }
-
-    #[test]
-    fn a_text_ends_at_its_zero() {
-        // Arrange
-        let mut reader = BitReader::new(b"say\0x");
-
-        // Act
-        let text = reader.text();
-        let without_a_zero = reader.text();
-
-        // Assert
-        assert_eq!(text, Ok(&b"say"[..]));
-        assert_eq!(without_a_zero, Err(BitError::Truncated));
-    }
-}
+mod tests;
