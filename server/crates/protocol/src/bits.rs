@@ -42,6 +42,11 @@ impl fmt::Display for BitError {
 
 impl std::error::Error for BitError {}
 
+/// The number of bits needed to write `n`: 0 for 0.
+pub fn width(n: u32) -> u32 {
+    u32::BITS - n.leading_zeros()
+}
+
 /// The length of the numbers that have a short form for a near one.
 const LONG_LIST: u32 = 10;
 
@@ -74,7 +79,6 @@ mod tests {
         Bits(u32, u32),
         Mixed(u32, u32),
         Count(u32),
-        Split(u32, u32),
         Signed(i64),
         Step(u32, u32),
         Number(u32, Option<u32>, u32),
@@ -92,7 +96,6 @@ mod tests {
             (0..=32_u32, any::<u32>()).prop_map(|(n, v)| Value::Bits(n, low(n, v))),
             (0..=32_u32, any::<u32>()).prop_map(|(n, v)| Value::Mixed(n, low(n, v))),
             (0..u32::MAX).prop_map(Value::Count),
-            (0..=10_u32, 0..2000_u32).prop_map(|(n, v)| Value::Split(n, v)),
             (-1000..1000_i64).prop_map(Value::Signed),
             (1..=4_u32, 1..2000_u32).prop_map(|(k, d)| Value::Step(k, d)),
             (0..1024_u32).prop_map(|v| Value::Number(10, None, v)),
@@ -108,7 +111,6 @@ mod tests {
             Value::Bits(n, v) => writer.bits(n, v),
             Value::Mixed(n, v) => writer.mixed(n, v),
             Value::Count(v) => writer.count(v),
-            Value::Split(n, v) => writer.split(n, v),
             Value::Signed(v) => {
                 writer.count(v.unsigned_abs() as u32);
                 writer.signed(v);
@@ -125,7 +127,6 @@ mod tests {
             Value::Bits(n, _) => Value::Bits(n, reader.bits(n)?),
             Value::Mixed(n, _) => Value::Mixed(n, reader.mixed(n)?),
             Value::Count(_) => Value::Count(reader.count()?),
-            Value::Split(n, _) => Value::Split(n, reader.split(n)?),
             Value::Signed(_) => {
                 let magnitude = reader.count()?;
                 Value::Signed(reader.signed(magnitude)?)
@@ -133,6 +134,15 @@ mod tests {
             Value::Step(k, _) => Value::Step(k, reader.step(k)?),
             Value::Number(n, last, _) => Value::Number(n, last, reader.number(n, last)?),
         })
+    }
+
+    #[test]
+    fn the_width_of_a_number_goes_from_0_to_32_bits() {
+        // Act
+        let widths = [width(0), width(1), width(255), width(256), width(u32::MAX)];
+
+        // Assert
+        assert_eq!(widths, [0, 1, 8, 9, 32]);
     }
 
     #[test]

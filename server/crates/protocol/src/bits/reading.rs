@@ -21,6 +21,11 @@ impl<'a> BitReader<'a> {
         }
     }
 
+    /// The bytes after those read.
+    pub fn rest(&self) -> &'a [u8] {
+        self.rest
+    }
+
     pub fn bit(&mut self) -> Result<bool, BitError> {
         if self.left == 0 {
             self.held = self.byte()?;
@@ -95,20 +100,6 @@ impl<'a> BitReader<'a> {
             }
         }
         Err(BitError::TooLarge)
-    }
-
-    /// A number as the ones of its quotient by 2^`rest_bits`, a zero, then its
-    /// remainder on `rest_bits` bits.
-    pub fn split(&mut self, rest_bits: u32) -> Result<u32, BitError> {
-        let mut quotient = 0_u64;
-        while self.bit()? {
-            quotient += 1;
-        }
-        let rest = u64::from(self.bits(rest_bits)?);
-        let value = quotient.checked_shl(rest_bits).map(|high| high + rest);
-        value
-            .and_then(|value| u32::try_from(value).ok())
-            .ok_or(BitError::TooLarge)
     }
 
     /// The sign of a number read just before: none for zero.

@@ -2,8 +2,8 @@
 //! commands come first, then the update if the message holds one, then the
 //! end.
 //!
-//! The content of an update cannot be read or written yet, so nothing after
-//! its header can be read.
+//! An update is read here up to its header. [`crate::update`] reads and writes
+//! the content that follows, and reading it returns what comes after.
 
 use std::fmt;
 
