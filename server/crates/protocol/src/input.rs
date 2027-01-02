@@ -171,12 +171,15 @@ mod tests {
         let numbers = key(5, 9, None);
         // 119 * 97 = 0x2d17, folded twice.
         let letter = key(0, 0, Some(b"a"));
+        // The weights rise: 119 * 97 + 120 * 98 = 0x5b07.
+        let two_letters = key(0, 0, Some(b"ab"));
         // A byte counts as signed: -119.
         let high_byte = key(0, 0, Some(b"\xff"));
 
         // Assert
         assert_eq!(numbers, 12);
         assert_eq!(letter, 0x2d1c);
+        assert_eq!(two_letters, 0x5b11);
         assert_eq!(high_byte, 0xffff_ff89);
     }
 
@@ -204,7 +207,7 @@ mod tests {
         let printed = format!("{blocks:?}");
 
         // Assert
-        assert!(!printed.contains("say"));
+        assert_eq!(printed, "[Command { number: 12, 6 bytes }]");
     }
 
     fn input() -> impl Strategy<Value = Input> {

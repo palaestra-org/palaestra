@@ -209,7 +209,7 @@ impl Hiding<'_> {
 mod tests {
     use super::*;
     use crate::input::fixtures::{
-        KEY, VIEW, a_command, a_long_input, one_block, resting, two_short_inputs,
+        KEY, VIEW, a_command, a_long_input, an_input_later, one_block, resting, two_short_inputs,
     };
 
     #[test]
@@ -249,6 +249,32 @@ mod tests {
     }
 
     #[test]
+    fn a_time_255_ms_later_is_written_on_1_byte_and_256_on_4() {
+        for later in [255, 256] {
+            // Arrange
+            let (blocks, bytes) = an_input_later(later);
+
+            // Act
+            let found = write(&blocks, KEY, VIEW);
+
+            // Assert
+            assert_eq!(found, Ok(bytes));
+        }
+    }
+
+    #[test]
+    fn exactly_32_inputs_are_written() {
+        // Arrange
+        let blocks = one_block(vec![resting(); 32]);
+
+        // Act
+        let result = write(&blocks, KEY, VIEW);
+
+        // Assert
+        assert!(result.is_ok());
+    }
+
+    #[test]
     fn an_input_that_the_layout_cannot_carry_is_not_written() {
         let cases = [
             Input {
@@ -261,6 +287,14 @@ mod tests {
             },
             Input {
                 weapon: 1 << 26,
+                ..resting()
+            },
+            Input {
+                second_weapon: 1 << 26,
+                ..resting()
+            },
+            Input {
+                third_weapon: 1 << 26,
                 ..resting()
             },
             Input {

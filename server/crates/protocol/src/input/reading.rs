@@ -164,7 +164,10 @@ mod tests {
 
     use super::*;
     use crate::bits::written;
-    use crate::input::fixtures::{KEY, VIEW, a_command, a_long_input, resting, two_short_inputs};
+    use crate::input::fixtures::{
+        KEY, VIEW, a_command, a_long_input, an_input_later, end, one_block, resting,
+        two_short_inputs,
+    };
 
     #[test]
     fn a_short_input_is_read_back_with_the_key_and_the_time() {
@@ -203,33 +206,72 @@ mod tests {
     }
 
     #[test]
-    fn the_values_after_the_inputs_are_read_past() {
+    fn a_time_255_ms_later_is_read_on_1_byte_and_256_on_4() {
+        for later in [255, 256] {
+            // Arrange
+            let (blocks, bytes) = an_input_later(later);
+
+            // Act
+            let found = read(&bytes, KEY, VIEW);
+
+            // Assert
+            assert_eq!(found, Ok(blocks));
+        }
+    }
+
+    #[test]
+    fn exactly_32_inputs_are_read() {
         // Arrange
         let bytes = written(|w| {
-            w.bits(3, 1);
-            w.bytes(&[1]);
-            w.bit(true);
-            w.bytes(&[0]);
-            w.bits(1, KEY);
-            w.bytes(&[0xee; 16]);
-            w.bit(true);
-            w.bytes(&[0xee; 12]);
-            w.bit(true);
-            w.bytes(&[0xee; 36]);
-            w.bits(3, 3);
+            w.bits(3, 0);
+            w.bytes(&[32]);
+            for _ in 0..32 {
+                // No time later, nothing changed.
+                w.bit(true);
+                w.bytes(&[0]);
+                w.bits(1, KEY);
+            }
+            end(w);
         });
 
         // Act
         let found = read(&bytes, KEY, VIEW);
 
         // Assert
-        assert_eq!(
-            found,
-            Ok(vec![ClientBlock::Inputs {
-                from_update: false,
-                inputs: vec![resting()],
-            }])
-        );
+        assert_eq!(found, Ok(one_block(vec![resting(); 32])));
+    }
+
+    /// A body of one input that changes nothing, then the two groups of values
+    /// after the inputs, with the number of values that each bit announces.
+    fn with_values_after(first: Option<usize>, second: Option<usize>) -> Vec<u8> {
+        written(|w| {
+            w.bits(3, 0);
+            w.bytes(&[1]);
+            w.bit(true);
+            w.bytes(&[0]);
+            w.bits(1, KEY);
+            w.bytes(&[0xee; 16]);
+            for group in [first, second] {
+                w.bit(group.is_some());
+                w.bytes(&vec![0xee; 4 * group.unwrap_or(0)]);
+            }
+            w.bits(3, 3);
+        })
+    }
+
+    #[test]
+    fn the_values_after_the_inputs_are_read_past() {
+        // 3 values after the first bit, 9 after the second.
+        for (first, second) in [(Some(3), Some(9)), (Some(3), None), (None, Some(9))] {
+            // Arrange
+            let bytes = with_values_after(first, second);
+
+            // Act
+            let found = read(&bytes, KEY, VIEW);
+
+            // Assert
+            assert_eq!(found, Ok(one_block(vec![resting()])));
+        }
     }
 
     #[test]
