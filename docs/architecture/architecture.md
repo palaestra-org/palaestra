@@ -233,7 +233,7 @@ version that the rest supports, never a release candidate.
 
 | Part | Choice |
 |---|---|
-| Game server | Rust, tokio for the network, tonic for gRPC |
+| Game server | Rust, tokio for the network, tonic for gRPC, tracing for the logs |
 | Management API | Node.js LTS, TypeScript, NestJS with Express, Prisma, PostgreSQL, ts-proto |
 | Contracts | buf for gRPC, zod for the web |
 | Web interface | React, Vite, TanStack Query and Router, react-i18next |
