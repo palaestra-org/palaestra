@@ -12,8 +12,9 @@ advance.
 - [x] Connection messages, packets, blocks, pieces and compression
 - [x] Send times, silence limit, baseline of each update, checksum of the field
   tables
-- [ ] Merge what is written and not merged yet: the stream of bits, the player's
-  input, the content of an update
+- [x] Stream of single bits and whole bytes
+- [ ] Merge what is written and not merged yet: the player's input, the content of
+  an update
 - [ ] Receive and send on the network, with one thread that owns the world
 - [ ] Send the opening state that a client needs to appear on the map. Which parts
   it requires is the largest unknown: settle it first. The server generates it and
