@@ -64,14 +64,6 @@ impl BitWriter {
         }
     }
 
-    pub fn split(&mut self, rest_bits: u32, value: u32) {
-        for _ in 0..value.checked_shr(rest_bits).unwrap_or(0) {
-            self.bit(true);
-        }
-        self.bit(false);
-        self.bits(rest_bits, value);
-    }
-
     /// The sign of a number written just before: none for zero.
     pub fn signed(&mut self, value: i64) {
         if value != 0 {
@@ -274,16 +266,6 @@ mod tests {
         assert_eq!(zero, [0b1]);
         assert_eq!(one, [0b100]);
         assert_eq!(five, [0b1_1000]);
-    }
-
-    #[test]
-    fn a_split_is_written_as_worked_out_by_hand() {
-        // Act
-        // split(3) of 11: one 1, a 0, then 3.
-        let bytes = written(|w| w.split(3, 11));
-
-        // Assert
-        assert_eq!(bytes, [0b0_1101]);
     }
 
     #[test]
